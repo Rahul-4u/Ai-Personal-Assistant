@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro Dev & CMS AI Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex overflow-hidden font-sans">
+
+  <aside class="w-72 bg-slate-900 border-r border-slate-800 p-5 flex flex-col justify-between hidden md:flex">
+    <div>
+      <h1 class="text-xl font-bold text-cyan-400">⚡ Agency Dev Agent</h1>
+      <p class="text-xs text-slate-400 mt-1">Full-Stack • Elementor • WP • Wix</p>
+
+      <div class="mt-6">
+        <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Quick Actions</h2>
+        <div class="space-y-2">
+          <button onclick="fillPrompt('আমার WordPress/Elementor সাইটে (https://) ঢুকে এই কাজটি করো: ')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🖱️ Elementor / WP অটোমেশন</button>
+          <button onclick="fillPrompt('এই রেফারেন্স ডিজাইন দেখে একটি নতুন মডার্ন ওয়েবসাইট বানাও: ')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🚀 নতুন সাইট তৈরি</button>
+          <button onclick="fillPrompt('ক্লায়েন্টের এই সাইটের এরর ও ডিজাইন চেক করো: https://')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🐛 ক্লায়েন্ট সাইট ডিবাগ</button>
+          <button onclick="fillPrompt('এই প্রজেক্টের ফোল্ডার স্ট্রাকচার স্ক্যান করে দেখাও')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🗂️ প্রজেক্ট স্ক্যান</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">🧠 Saved Memory</h2>
+        <div id="memoryBox" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1 max-h-56 overflow-y-auto">
+          লোড হচ্ছে...
+        </div>
+      </div>
+    </div>
+    <div class="text-xs text-slate-500">Status: <span class="text-emerald-400">● Agency Mode Active</span></div>
+  </aside>
+
+  <main class="flex-1 flex flex-col h-full">
+    <header class="bg-slate-900/80 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
+      <div class="font-semibold text-slate-200">🤖 ডেভেলপার কমান্ড সেন্টার</div>
+      <span class="text-xs bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full border border-cyan-500/20">Elementor Drag & Drop + Vision + Code</span>
+    </header>
+
+    <div id="chatBox" class="flex-1 overflow-y-auto p-6 space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm text-slate-200">
+        হ্যালো! আমি আপনার Full-Stack ও CMS ডেভেলপার এজেন্ট। রেফারেন্স ডিজাইনের ছবি, ক্লায়েন্টের Requirement অথবা আপনার WordPress/Elementor সাইটের লিংক দিন—আমি কাজ শুরু করে দেব।
+      </div>
+    </div>
+
+    <form id="chatForm" class="p-4 bg-slate-900 border-t border-slate-800 space-y-2">
+      <div id="filePreview" class="hidden text-xs text-cyan-400 flex items-center gap-2">
+        <span id="fileName"></span>
+        <button type="button" onclick="clearFile()" class="text-red-400 hover:underline">✕ বাদ দিন</button>
+      </div>
+      <div class="flex gap-2">
+        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 px-4 py-3 rounded-xl text-sm flex items-center">
+          📎 ছবি
+          <input type="file" id="imageInput" accept="image/*" class="hidden" />
+        </label>
+        <input id="msgInput" type="text" placeholder="আপনার নির্দেশ, সাইটের লিংক বা ক্লায়েন্ট Requirement লিখুন..." autocomplete="off"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500" />
+        <button type="submit" id="sendBtn"
+          class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-6 py-3 rounded-xl text-sm transition">
+          পাঠান
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const chatBox = document.getElementById("chatBox");
+    const chatForm = document.getElementById("chatForm");
+    const msgInput = document.getElementById("msgInput");
+    const imageInput = document.getElementById("imageInput");
+    const filePreview = document.getElementById("filePreview");
+    const fileName = document.getElementById("fileName");
+    const sendBtn = document.getElementById("sendBtn");
+    const memoryBox = document.getElementById("memoryBox");
+
+    imageInput.addEventListener("change", () => {
+      if (imageInput.files.length > 0) {
+        fileName.textContent = "📎 সংযুক্ত ছবি: " + imageInput.files[0].name;
+        filePreview.classList.remove("hidden");
+      }
+    });
+
+    function clearFile() {
+      imageInput.value = "";
+      filePreview.classList.add("hidden");
+    }
+
+    function fillPrompt(text) {
+      msgInput.value = text;
+      msgInput.focus();
+    }
+
+    function renderMemory(mem) {
+      const entries = Object.entries(mem || {});
+      if (!entries.length) {
+        memoryBox.innerHTML = '<span class="text-slate-500">এখনো কোনো মেমোরি নেই।</span>';
+        return;
+      }
+      memoryBox.innerHTML = entries.map(([k, v]) => `<div><span class="text-cyan-400">${k}:</span> ${v}</div>`).join("");
+    }
+
+    async function loadMemory() {
+      const res = await fetch("/api/memory");
+      renderMemory(await res.json());
+    }
+
+    function addMessage(text, isUser) {
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "bg-cyan-600 text-white rounded-2xl p-4 max-w-2xl ml-auto text-sm whitespace-pre-wrap"
+        : "bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-3xl text-sm text-slate-200 whitespace-pre-wrap overflow-x-auto";
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const hasFile = imageInput.files.length > 0;
+      addMessage(hasFile ? `${text}\n[📎 ${imageInput.files[0].name}]` : text, true);
+
+      const formData = new FormData();
+      formData.append("message", text);
+      if (hasFile) formData.append("image", imageInput.files[0]);
+
+      msgInput.value = "";
+      clearFile();
+      sendBtn.disabled = true;
+      sendBtn.textContent = "কাজ চলছে...";
+
+      try {
+        const res = await fetch("/api/chat", { method: "POST", body: formData });
+        const data = await res.json();
+        addMessage(data.reply, false);
+        renderMemory(data.memory);
+      } catch (err) {
+        addMessage("সার্ভারের সাথে কানেক্ট করা যায়নি।", false);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "পাঠান";
+      }
+    });
+
+    loadMemory();
+  </script>
+</body>
+</html>

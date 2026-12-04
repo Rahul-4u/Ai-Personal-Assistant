@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tina Hasmem - Header Design</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf4f8',
+                            100: '#fbe8f2',
+                            500: '#e11d48',
+                            600: '#be123c',
+                            700: '#9f1239',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <!-- Top Announcement Bar -->
+    <div class="bg-gradient-to-r from-brand-600 to-rose-600 text-white text-xs sm:text-sm py-2 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+                <span class="bg-white/20 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider">স্পেশাল অফার</span>
+                <span>নতুন কোর্স এনরোলমেন্টে চলছে ২০% ছাড়! কোড: <strong class="underline">TINA20</strong></span>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+                <a href="tel:+8801234567890" class="hover:underline flex items-center gap-1"><i class="fa-solid fa-phone"></i> +৮৮০ ১২৩৪ ৫৬৭ ৮৯০</a>
+                <span class="hidden md:inline">|</span>
+                <a href="mailto:support@tinahasmem.com" class="hover:underline flex items-center gap-1"><i class="fa-solid fa-envelope"></i> support@tinahasmem.com</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Sticky Header -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-100 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Logo -->
+                <div class="flex-shrink-0 flex items-center gap-3">
+                    <a href="#" class="flex items-center gap-3 group">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-600 to-rose-500 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-brand-500/20 group-hover:scale-105 transition-transform">
+                            TH
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-extrabold text-xl tracking-tight text-gray-900 group-hover:text-brand-600 transition-colors">Tina Hasmem</span>
+                            <span class="text-[10px] uppercase tracking-widest text-gray-400 font-semibold">Portfolio & Agency</span>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Desktop Navigation Menu -->
+                <nav class="hidden lg:flex items-center gap-1 xl:gap-2">
+                    <a href="#" class="px-4 py-2 rounded-lg text-sm font-semibold text-brand-600 bg-brand-50 transition-colors">হোম</a>
+                    
+                    <!-- Dropdown -->
+                    <div class="relative group">
+                        <button class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-brand-600 hover:bg-gray-50 flex items-center gap-1.5 transition-colors">
+                            সার্ভিসসমূহ <i class="fa-solid fa-chevron-down text-xs text-gray-400 group-hover:rotate-180 transition-transform"></i>
+                        </button>
+                        <div class="absolute top-full left-0 w-64 pt-2 opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-200">
+                            <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-3 space-y-1">
+                                <a href="#" class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 transition-colors group/item">
+                                    <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center group-hover/item:bg-brand-600 group-hover/item:text-white transition-colors">
+                                        <i class="fa-solid fa-code text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-800 group-hover/item:text-brand-600">ওয়েব ডেভেলপমেন্ট</div>
+                                        <div class="text-xs text-gray-500">মডার্ন ও রেসপন্সিভ ওয়েবসাইট</div>
+                                    </div>
+                                </a>
+                                <a href="#" class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 transition-colors group/item">
+                                    <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center group-hover/item:bg-brand-600 group-hover/item:text-white transition-colors">
+                                        <i class="fa-solid fa-paintbrush text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-800 group-hover/item:text-brand-600">ইউআই/ইউএক্স ডিজাইন</div>
+                                        <div class="text-xs text-gray-500">ফিগমা ও ওয়ার্ডপ্রেস ডিজাইন</div>
+                                    </div>
+                                </a>
+                                <a href="#" class="flex items-start gap-3 p-2.5 rounded-xl hover:bg-brand-50 transition-colors group/item">
+                                    <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center group-hover/item:bg-brand-600 group-hover/item:text-white transition-colors">
+                                        <i class="fa-solid fa-bullhorn text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-semibold text-gray-800 group-hover/item:text-brand-600">ডিজিটাল মার্কেটিং</div>
+                                        <div class="text-xs text-gray-500">এসইও ও সোশ্যাল মিডিয়া</div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="#" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-brand-600 hover:bg-gray-50 transition-colors">পোর্টফোলিও</a>
+                    <a href="#" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-brand-600 hover:bg-gray-50 transition-colors">ব্লগ</a>
+                    <a href="#" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-brand-600 hover:bg-gray-50 transition-colors">আমাদের সম্পর্কে</a>
+                    <a href="#" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:text-brand-600 hover:bg-gray-50 transition-colors">যোগাযোগ</a>
+                </nav>
+
+                <!-- Right Action Buttons -->
+                <div class="hidden lg:flex items-center gap-3">
+                    <button class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-600 flex items-center justify-center transition-colors" title="সার্চ করুন">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </button>
+                    <a href="#" class="relative w-10 h-10 rounded-xl bg-gray-100 hover:bg-brand-50 text-gray-600 hover:text-brand-600 flex items-center justify-center transition-colors" title="কার্ট">
+                        <i class="fa-solid fa-bag-shopping text-sm"></i>
+                        <span class="absolute -top-1 -right-1 w-5 h-5 bg-brand-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">২</span>
+                    </a>
+                    <a href="#" class="bg-gradient-to-r from-brand-600 to-rose-600 hover:from-brand-700 hover:to-rose-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-brand-500/25 hover:shadow-xl hover:shadow-brand-500/35 transition-all transform hover:-translate-y-0.5">
+                        শুরু করুন <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+                    </a>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex lg:hidden items-center gap-2">
+                    <a href="#" class="relative w-9 h-9 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center">
+                        <i class="fa-solid fa-bag-shopping text-xs"></i>
+                        <span class="absolute -top-1 -right-1 w-4 h-4 bg-brand-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">২</span>
+                    </a>
+                    <button id="mobile-menu-btn" class="w-10 h-10 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center hover:bg-gray-200 transition-colors focus:outline-none">
+                        <i class="fa-solid fa-bars text-lg" id="menu-icon"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Mobile Menu Drawer -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-t border-gray-100 px-4 pt-4 pb-6 space-y-3 shadow-xl">
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-brand-600 bg-brand-50">হোম</a>
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">সার্ভিসসমূহ</a>
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">পোর্টফোলিও</a>
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">ব্লগ</a>
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">আমাদের সম্পর্কে</a>
+            <a href="#" class="block px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50">যোগাযোগ</a>
+            <div class="pt-3 border-t border-gray-100 flex flex-col gap-2">
+                <a href="#" class="w-full bg-gradient-to-r from-brand-600 to-rose-600 text-white text-center py-3 rounded-xl font-semibold text-sm shadow-md">
+                    শুরু করুন <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sample Hero Section to show Header Effect -->
+    <main class="max-w-7xl mx-auto px-4 py-20 text-center">
+        <span class="inline-block bg-brand-100 text-brand-700 px-4 py-1.5 rounded-full text-xs font-bold mb-4 uppercase tracking-widest">প্রিমিয়াম ডিজাইন</span>
+        <h1 class="text-4xl sm:text-6xl font-extrabold text-gray-900 mb-6 tracking-tight">
+            আপনার ওয়ার্ডপ্রেস সাইটের জন্য <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-rose-600">স্টাইলিশ হেডার ডিজাইন</span>
+        </h1>
+        <p class="max-w-2xl mx-auto text-lg text-gray-600 mb-10">
+            এটি একটি প্রিমিয়াম রেসপন্সিভ হেডার। আপনি চাইলে এটি Elementor Pro বা কোড দিয়ে আপনার WordPress সাইটে ব্যবহার করতে পারেন।
+        </p>
+        <div class="flex justify-center gap-4">
+            <a href="https://tinahasmem.zuarder.com/wp-admin" target="_blank" class="bg-brand-600 hover:bg-brand-700 text-white font-semibold px-8 py-4 rounded-xl shadow-lg shadow-brand-500/25 transition-all">
+                ড্যাশবোর্ডে যান <i class="fa-solid fa-external-link ml-2"></i>
+            </a>
+        </div>
+    </main>
+
+    <script>
+        const btn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+        const icon = document.getElementById('menu-icon');
+
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+            if (menu.classList.contains('hidden')) {
+                icon.className = 'fa-solid fa-bars text-lg';
+            } else {
+                icon.className = 'fa-solid fa-xmark text-lg';
+            }
+        });
+    </script>
+</body>
+</html>
