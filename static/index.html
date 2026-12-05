@@ -3,67 +3,113 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro Dev & CMS AI Agent</title>
+  <title>Pro Dev & CMS AI Agent — Live Workspace</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex overflow-hidden font-sans">
 
-  <aside class="w-72 bg-slate-900 border-r border-slate-800 p-5 flex flex-col justify-between hidden md:flex">
+  <!-- বাম সাইডবার -->
+  <aside class="w-64 bg-slate-900 border-r border-slate-800 p-4 flex flex-col justify-between hidden lg:flex">
     <div>
-      <h1 class="text-xl font-bold text-cyan-400">⚡ Agency Dev Agent</h1>
-      <p class="text-xs text-slate-400 mt-1">Full-Stack • Elementor • WP • Wix</p>
+      <h1 class="text-lg font-bold text-cyan-400">⚡ Agency Dev Agent</h1>
+      <p class="text-xs text-slate-400 mt-1">Antigravity-Style Live Workspace</p>
 
-      <div class="mt-6">
+      <div class="mt-5">
         <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Quick Actions</h2>
         <div class="space-y-2">
-          <button onclick="fillPrompt('আমার WordPress/Elementor সাইটে (https://) ঢুকে এই কাজটি করো: ')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🖱️ Elementor / WP অটোমেশন</button>
-          <button onclick="fillPrompt('এই রেফারেন্স ডিজাইন দেখে একটি নতুন মডার্ন ওয়েবসাইট বানাও: ')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🚀 নতুন সাইট তৈরি</button>
-          <button onclick="fillPrompt('ক্লায়েন্টের এই সাইটের এরর ও ডিজাইন চেক করো: https://')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🐛 ক্লায়েন্ট সাইট ডিবাগ</button>
-          <button onclick="fillPrompt('এই প্রজেক্টের ফোল্ডার স্ট্রাকচার স্ক্যান করে দেখাও')" class="w-full text-left text-sm bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🗂️ প্রজেক্ট স্ক্যান</button>
+          <button type="button" onclick="fillPrompt('/wp https://yoursite.com/wp-admin/ ')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🖱️ Elementor / WP অটোমেশন</button>
+          <button type="button" onclick="fillPrompt('এই রেফারেন্স ডিজাইন দেখে একটি নতুন মডার্ন ওয়েবসাইট বানাও: ')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🚀 নতুন সাইট তৈরি</button>
+          <button type="button" onclick="fillPrompt('ক্লায়েন্টের এই সাইটের এরর ও ডিজাইন চেক করো: https://')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🐛 ক্লায়েন্ট সাইট ডিবাগ</button>
+          <button type="button" onclick="fillPrompt('এই প্রজেক্টের ফোল্ডার স্ট্রাকচার স্ক্যান করে দেখাও')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🗂️ প্রজেক্ট স্ক্যান</button>
         </div>
       </div>
 
-      <div class="mt-6">
+      <div class="mt-5">
         <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">🧠 Saved Memory</h2>
-        <div id="memoryBox" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1 max-h-56 overflow-y-auto">
+        <div id="memoryBox" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1 max-h-52 overflow-y-auto">
           লোড হচ্ছে...
         </div>
       </div>
     </div>
-    <div class="text-xs text-slate-500">Status: <span class="text-emerald-400">● Agency Mode Active</span></div>
+    <div class="text-xs text-slate-500">Live Stream: <span id="streamStatus" class="text-emerald-400">● Connected</span></div>
   </aside>
 
-  <main class="flex-1 flex flex-col h-full">
-    <header class="bg-slate-900/80 border-b border-slate-800 px-6 py-4 flex items-center justify-between">
-      <div class="font-semibold text-slate-200">🤖 ডেভেলপার কমান্ড সেন্টার</div>
-      <span class="text-xs bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full border border-cyan-500/20">Elementor Drag & Drop + Vision + Code</span>
+  <!-- মাঝখানের চ্যাট প্যানেল -->
+  <main id="dropZone" class="flex-1 flex flex-col h-full min-w-0 relative">
+    <header class="bg-slate-900/80 border-b border-slate-800 px-5 py-3 flex items-center justify-between">
+      <div class="font-semibold text-sm text-slate-200">🤖 কমান্ড সেন্টার</div>
+      <span class="text-xs bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full border border-cyan-500/20">Drag/Paste Image + Voice + Live</span>
     </header>
 
-    <div id="chatBox" class="flex-1 overflow-y-auto p-6 space-y-4">
+    <div id="chatBox" class="flex-1 overflow-y-auto p-5 space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm text-slate-200">
-        হ্যালো! আমি আপনার Full-Stack ও CMS ডেভেলপার এজেন্ট। রেফারেন্স ডিজাইনের ছবি, ক্লায়েন্টের Requirement অথবা আপনার WordPress/Elementor সাইটের লিংক দিন—আমি কাজ শুরু করে দেব।
+        হ্যালো! ছবি দিতে <b>📎 বাটনে ক্লিক</b> করুন, <b>Ctrl + V</b> চাপুন, অথবা সরাসরি ছবি <b>টেনে এনে এখানে ছাড়ুন</b>। কথা বলতে <b>🎤 বাটনে ক্লিক</b> করুন।
       </div>
     </div>
 
     <form id="chatForm" class="p-4 bg-slate-900 border-t border-slate-800 space-y-2">
-      <div id="filePreview" class="hidden text-xs text-cyan-400 flex items-center gap-2">
+      <!-- স্ট্যাটাস বা এরর মেসেজ -->
+      <div id="statusAlert" class="hidden text-xs px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300"></div>
+
+      <!-- ছবি প্রিভিউ বার -->
+      <div id="filePreview" class="hidden text-xs text-cyan-400 flex items-center gap-3 bg-slate-950 p-2 rounded-lg border border-slate-800 w-fit">
+        <img id="thumbImg" class="w-10 h-10 object-cover rounded border border-slate-700 hidden" />
         <span id="fileName"></span>
-        <button type="button" onclick="clearFile()" class="text-red-400 hover:underline">✕ বাদ দিন</button>
+        <button type="button" onclick="clearFile()" class="text-red-400 hover:underline font-semibold">✕ বাদ দিন</button>
       </div>
-      <div class="flex gap-2">
-        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 px-4 py-3 rounded-xl text-sm flex items-center">
-          📎 ছবি
-          <input type="file" id="imageInput" accept="image/*" class="hidden" />
-        </label>
-        <input id="msgInput" type="text" placeholder="আপনার নির্দেশ, সাইটের লিংক বা ক্লায়েন্ট Requirement লিখুন..." autocomplete="off"
+
+      <div class="flex gap-2 items-center">
+        <!-- ছবি সিলেক্ট বাটন -->
+        <input type="file" id="imageInput" accept="image/*" class="hidden" />
+        <button type="button" id="attachBtn" onclick="document.getElementById('imageInput').click()"
+          class="bg-slate-800 hover:bg-slate-700 px-3 py-3 rounded-xl text-sm transition" title="ছবি সিলেক্ট করুন">
+          📎
+        </button>
+
+        <!-- ভয়েস ভাষা + মাইক্রোফোন -->
+        <select id="voiceLang" class="bg-slate-800 text-xs text-slate-200 px-2 py-3 rounded-xl border border-slate-700 focus:outline-none">
+          <option value="bn-BD">BN</option>
+          <option value="en-US">EN</option>
+        </select>
+        <button type="button" id="voiceBtn" onclick="toggleVoice()" title="কথা বলে নির্দেশ দিন"
+          class="bg-slate-800 hover:bg-slate-700 px-3 py-3 rounded-xl text-sm transition">
+          🎤
+        </button>
+
+        <!-- টেক্সট ইনপুট -->
+        <input id="msgInput" type="text" placeholder="নির্দেশ লিখুন, বলুন বা ছবি পেস্ট (Ctrl+V) করুন..." autocomplete="off"
           class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500" />
+
         <button type="submit" id="sendBtn"
-          class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-6 py-3 rounded-xl text-sm transition">
+          class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-3 rounded-xl text-sm transition">
           পাঠান
         </button>
       </div>
     </form>
   </main>
+
+  <!-- ডান পাশের Live Workspace -->
+  <section class="w-96 bg-slate-900 border-l border-slate-800 flex flex-col h-full hidden md:flex">
+    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">📡 Live Agent Workspace</span>
+      <button type="button" onclick="clearLogs()" class="text-xs text-slate-400 hover:text-white">Clear</button>
+    </div>
+
+    <div class="p-3 border-b border-slate-800 bg-slate-950">
+      <div class="text-[11px] text-slate-400 mb-2">🖥️ Live Browser View</div>
+      <div id="screenContainer" class="w-full h-48 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
+        <span id="screenPlaceholder" class="text-xs text-slate-500">ব্রাউজার চালু হলে এখানে লাইভ দেখা যাবে</span>
+        <img id="liveScreen" class="hidden w-full h-full object-contain" />
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col min-h-0 p-3">
+      <div class="text-[11px] text-slate-400 mb-2">⚡ Live Activity Feed</div>
+      <div id="liveLogs" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
+        <div class="text-slate-500">কাজের জন্য অপেক্ষা করছে...</div>
+      </div>
+    </div>
+  </section>
 
   <script>
     const chatBox = document.getElementById("chatBox");
@@ -72,25 +118,191 @@
     const imageInput = document.getElementById("imageInput");
     const filePreview = document.getElementById("filePreview");
     const fileName = document.getElementById("fileName");
+    const thumbImg = document.getElementById("thumbImg");
+    const statusAlert = document.getElementById("statusAlert");
     const sendBtn = document.getElementById("sendBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const voiceLang = document.getElementById("voiceLang");
     const memoryBox = document.getElementById("memoryBox");
+    const liveLogs = document.getElementById("liveLogs");
+    const liveScreen = document.getElementById("liveScreen");
+    const screenPlaceholder = document.getElementById("screenPlaceholder");
+    const dropZone = document.getElementById("dropZone");
+
+    let selectedFile = null;
+
+    function showAlert(msg) {
+      statusAlert.textContent = msg;
+      statusAlert.classList.remove("hidden");
+      setTimeout(() => statusAlert.classList.add("hidden"), 6000);
+    }
+
+    // --- ১. ছবি সিলেক্ট, Paste ও Drag-Drop ---
+    function setImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showAlert("⚠️ শুধু ইমেজ ফাইল (PNG, JPG, WebP) সাপোর্ট করে।");
+        return;
+      }
+      selectedFile = file;
+      fileName.textContent = file.name || "pasted-image.png";
+      filePreview.classList.remove("hidden");
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        thumbImg.src = e.target.result;
+        thumbImg.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
 
     imageInput.addEventListener("change", () => {
-      if (imageInput.files.length > 0) {
-        fileName.textContent = "📎 সংযুক্ত ছবি: " + imageInput.files[0].name;
-        filePreview.classList.remove("hidden");
+      if (imageInput.files && imageInput.files.length > 0) {
+        setImageFile(imageInput.files[0]);
+      }
+    });
+
+    // Ctrl + V (স্ক্রিনশট + কপি করা ফাইল দুটোই)
+    document.addEventListener("paste", (e) => {
+      const cd = e.clipboardData || window.clipboardData;
+      if (!cd) return;
+
+      if (cd.files && cd.files.length > 0) {
+        const file = cd.files[0];
+        if (file.type.startsWith("image/")) {
+          e.preventDefault();
+          setImageFile(file);
+          return;
+        }
+      }
+
+      if (cd.items) {
+        for (const item of cd.items) {
+          if (item.type.startsWith("image/")) {
+            e.preventDefault();
+            const blob = item.getAsFile();
+            if (blob) {
+              const ext = item.type.split("/")[1] || "png";
+              setImageFile(new File([blob], `pasted_${Date.now()}.${ext}`, { type: item.type }));
+            }
+            return;
+          }
+        }
+      }
+    });
+
+    // Drag & Drop ছবি
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("ring-2", "ring-cyan-500", "ring-inset");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("ring-2", "ring-cyan-500", "ring-inset");
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("ring-2", "ring-cyan-500", "ring-inset");
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        setImageFile(e.dataTransfer.files[0]);
       }
     });
 
     function clearFile() {
+      selectedFile = null;
       imageInput.value = "";
+      thumbImg.src = "";
+      thumbImg.classList.add("hidden");
       filePreview.classList.add("hidden");
     }
 
-    function fillPrompt(text) {
-      msgInput.value = text;
-      msgInput.focus();
+    // --- ২. ভয়েস ইনপুট (এরর মেসেজসহ) ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        voiceBtn.textContent = "🔴";
+        voiceBtn.classList.add("bg-rose-600", "animate-pulse");
+        voiceBtn.classList.remove("bg-slate-800");
+        msgInput.placeholder = "শুনছি... এখন কথা বলুন";
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        msgInput.value = transcript;
+      };
+
+      recognition.onerror = (event) => {
+        let msg = `⚠️ ভয়েস এরর: ${event.error}`;
+        if (event.error === "not-allowed") msg = "⚠️ মাইক্রোফোন পারমিশন ব্লক করা আছে। অ্যাড্রেস বারের লক আইকন থেকে Allow দিন।";
+        if (event.error === "network") msg = "⚠️ ভয়েস নেটওয়ার্ক এরর: দয়া করে Google Chrome বা Edge-এ http://localhost:8000 ব্যবহার করুন (Brave-এ কাজ করে না)।";
+        if (event.error === "no-speech") msg = "⚠️ কোনো কথা শোনা যায়নি, আবার চেষ্টা করুন।";
+        showAlert(msg);
+        stopVoiceUI();
+      };
+
+      recognition.onend = () => stopVoiceUI();
     }
+
+    function stopVoiceUI() {
+      isListening = false;
+      voiceBtn.textContent = "🎤";
+      voiceBtn.classList.remove("bg-rose-600", "animate-pulse");
+      voiceBtn.classList.add("bg-slate-800");
+      msgInput.placeholder = "নির্দেশ লিখুন, বলুন বা ছবি পেস্ট (Ctrl+V) করুন...";
+    }
+
+    function toggleVoice() {
+      if (!recognition) {
+        showAlert("⚠️ এই ব্রাউজারে ভয়েস সাপোর্ট নেই। Google Chrome বা Microsoft Edge-এ http://localhost:8000 ওপেন করুন।");
+        return;
+      }
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.lang = voiceLang.value;
+          recognition.start();
+        } catch (err) {
+          showAlert("⚠️ ভয়েস চালু করতে সমস্যা: " + err.message);
+        }
+      }
+    }
+
+    // --- ৩. Live SSE কানেকশন ---
+    const evtSource = new EventSource("/api/events");
+    evtSource.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      const time = new Date().toLocaleTimeString();
+
+      const item = document.createElement("div");
+      let colorClass = "text-slate-300 border-slate-700";
+      if (data.type === "tool") colorClass = "text-amber-300 border-amber-500/40";
+      if (data.type === "browser") colorClass = "text-cyan-300 border-cyan-500/40";
+      if (data.type === "success" || data.type === "done") colorClass = "text-emerald-400 border-emerald-500/40";
+
+      item.className = `p-2 rounded bg-slate-950 border-l-2 ${colorClass}`;
+      item.innerHTML = `<span class="text-slate-500">[${time}]</span> ${data.message}`;
+      liveLogs.appendChild(item);
+      liveLogs.scrollTop = liveLogs.scrollHeight;
+
+      if (data.image) {
+        liveScreen.src = "data:image/jpeg;base64," + data.image;
+        liveScreen.classList.remove("hidden");
+        screenPlaceholder.classList.add("hidden");
+      }
+    };
+
+    function clearLogs() { liveLogs.innerHTML = ""; }
+    function fillPrompt(text) { msgInput.value = text; msgInput.focus(); }
 
     function renderMemory(mem) {
       const entries = Object.entries(mem || {});
@@ -106,12 +318,20 @@
       renderMemory(await res.json());
     }
 
-    function addMessage(text, isUser) {
+    function addMessage(text, isUser, imgUrl = null) {
       const div = document.createElement("div");
       div.className = isUser
-        ? "bg-cyan-600 text-white rounded-2xl p-4 max-w-2xl ml-auto text-sm whitespace-pre-wrap"
-        : "bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-3xl text-sm text-slate-200 whitespace-pre-wrap overflow-x-auto";
-      div.textContent = text;
+        ? "bg-cyan-600 text-white rounded-2xl p-4 max-w-xl ml-auto text-sm whitespace-pre-wrap space-y-2"
+        : "bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm text-slate-200 whitespace-pre-wrap overflow-x-auto";
+      if (imgUrl) {
+        const img = document.createElement("img");
+        img.src = imgUrl;
+        img.className = "max-h-48 rounded-lg border border-white/20";
+        div.appendChild(img);
+      }
+      const p = document.createElement("div");
+      p.textContent = text;
+      div.appendChild(p);
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -119,19 +339,20 @@
     chatForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = msgInput.value.trim();
-      if (!text) return;
+      if (!text && !selectedFile) return;
 
-      const hasFile = imageInput.files.length > 0;
-      addMessage(hasFile ? `${text}\n[📎 ${imageInput.files[0].name}]` : text, true);
+      const sendText = text || "এই ছবিটি বিশ্লেষণ করো";
+      const previewUrl = selectedFile ? URL.createObjectURL(selectedFile) : null;
+      addMessage(sendText, true, previewUrl);
 
       const formData = new FormData();
-      formData.append("message", text);
-      if (hasFile) formData.append("image", imageInput.files[0]);
+      formData.append("message", sendText);
+      if (selectedFile) formData.append("image", selectedFile);
 
       msgInput.value = "";
       clearFile();
       sendBtn.disabled = true;
-      sendBtn.textContent = "কাজ চলছে...";
+      sendBtn.textContent = "চলছে...";
 
       try {
         const res = await fetch("/api/chat", { method: "POST", body: formData });
