@@ -34,12 +34,14 @@ try:
     if platform.system().lower() == "windows":
         from os_tools import (
             APP_MAP,
+            control_media as _local_control_media,
             control_volume as _local_control_volume,
             make_whatsapp_call as _local_make_whatsapp_call,
             open_pc_app as _local_open_pc_app,
             pc_quick_action as _local_pc_quick_action,
             play_youtube as _local_play_youtube,
             send_whatsapp_message as _local_send_whatsapp_message,
+            show_pc_alert as _local_show_pc_alert,
             take_pc_screenshot as _local_take_pc_screenshot,
         )
     else:
@@ -71,6 +73,8 @@ except Exception:
     _local_make_whatsapp_call = None
     _local_play_youtube = None
     _local_control_volume = None
+    _local_control_media = None
+    _local_show_pc_alert = None
     _local_take_pc_screenshot = None
     _local_pc_quick_action = None
 
@@ -530,6 +534,15 @@ def control_volume(action: str, steps: int = 5) -> str:
     )
 
 
+def control_media(action: str = "playpause") -> str:
+    """চলমান গান বা ভিডিও Play, Pause, Next, বা Previous করে।"""
+    return bridge_manager.execute_device_tool(
+        "control_media",
+        {"action": action},
+        _local_control_media,
+    )
+
+
 def take_pc_screenshot(filename: str = "") -> str:
     """পুরো পিসির বর্তমান স্ক্রিনের স্ক্রিনশট নিয়ে সেভ করে এবং HUD-এ পাঠায়।"""
     return bridge_manager.execute_device_tool("take_pc_screenshot", {"filename": filename}, _local_take_pc_screenshot)
@@ -568,9 +581,10 @@ def _extract_schedule_prefix(msg: str) -> Optional[tuple[str, str]]:
 def fast_local_router(msg: str) -> Optional[str]:
     m = msg.lower().strip()
 
-    # Let Gemini handle multi-clause, negative, or conversational sentences
-    complex_markers = ("na ", " না", "kintu", "কিন্তু", "kivabe", "কিভাবে", "keno", "কেন", "ar ", "and ", "then ", "tarpor", "তারপর", "age ", "আগে ", "?")
-    if any(c in m for c in complex_markers) or len(m.split()) > 8:
+    # Let Gemini handle negations ("koriro na", "open koro na", "don't"), multi-clause, or conversational sentences
+    has_negation = bool(re.search(r"\b(na|no|not|dont|don't|korona|koriona|korirona|korbana)\b|না\b", m))
+    complex_markers = ("kintu", "কিন্তু", "kivabe", "কিভাবে", "keno", "কেন", "ar ", "and ", "then ", "tarpor", "তারপর", "age ", "আগে ", "?")
+    if has_negation or any(c in m for c in complex_markers) or len(m.split()) > 8:
         return None
 
     # Check if user scheduled a task for a specific time BEFORE running instant actions
@@ -622,6 +636,12 @@ def fast_local_router(msg: str) -> Optional[str]:
     if len(m.split()) > 6:
         return None
 
+    if any(k in m for k in ("play button", "playpause", "play pause", "pause", "পজ করো", "প্লে বাটন")):
+        return control_media("playpause")
+    if any(k in m for k in ("next song", "next track", "পরের গান")):
+        return control_media("next")
+    if any(k in m for k in ("previous song", "prev track", "আগের গান")):
+        return control_media("prev")
     if any(k in m for k in ("volume up", "ভলিউম বাড়া", "সাউন্ড বাড়া")):
         return control_volume("up")
     if any(k in m for k in ("volume down", "ভলিউম কমা", "সাউন্ড কমা")):
@@ -666,6 +686,7 @@ ALL_TOOLS = [
     make_whatsapp_call,
     play_youtube,
     control_volume,
+    control_media,
     take_pc_screenshot,
     pc_quick_action,
 ]
@@ -698,9 +719,10 @@ def create_agent_chat():
     ১. **একাধিক কাজ (Multi-step):** ইউজার একসাথে ২-৩টি কাজ বললে (যেমন "মেমোরি সেভ করো এবং ৫ মিনিট পর পিসি লক করো"), প্রতিটি কাজের জন্য পরপর সংশ্লিষ্ট টুলগুলো চালাও।
     ২. **সময় অনুযায়ী কাজ (`schedule_task`):** ইউজার নির্দিষ্ট সময়ে কোনো কাজ করতে বললে (যেমন "1:30pm-এ...", "৫ মিনিট পর...") অবশ্যই `schedule_task(run_at_or_minutes, task_command)` ব্যবহার করবে — শুধু রিমাইন্ডার দেবে না!
     ৩. **শুধু রিমাইন্ডার (`set_voice_reminder`):** শুধু মনে করিয়ে দিতে বললে `set_voice_reminder` চালাবে।
-    ৪. **পিসি ও অ্যাপ কন্ট্রোল:** `open_pc_app`, `control_volume`, `take_pc_screenshot`, `pc_quick_action` (lock/sleep/shutdown/restart/desktop), `play_youtube`, `send_whatsapp_message`, `make_whatsapp_call` সরাসরি চালাও। ব্রিজ কানেক্টেড না থাকলে স্পষ্টভাবে জানাবে।
-    ৫. **মেমোরি ও নোট:** কোনো তথ্য, পাসওয়ার্ড, কন্টাক্ট নম্বর বা নোট মনে রাখতে বললে `save_memory` চালাবে; খুঁজতে বললে `search_memory` বা `get_memory` চালাবে।
-    ৬. **ওয়েব ও কোডিং:** তথ্য খুঁজতে `web_search_and_read`, কোড/ফাইল কাজে `update_task_plan` -> `read_file` -> `patch_file` -> `run_dev_command`, আর ওয়েব ডিজাইন/WordPress-এ `clone_or_build_design_fast` / `autonomous_wordpress_or_cms_worker` চালাবে।
+    ৪. **না-বাচক নির্দেশ মানা:** ইউজার যদি বলে "ব্রাউজার ওপেন করিও না / open koriro na / don't open", তাহলে কোনোভাবেই ওই টুল চালাবে না!
+    ৫. **পিসি ও অ্যাপ কন্ট্রোল:** `open_pc_app`, `control_volume`, `control_media` (গান/ভিডিও Play/Pause/Next করতে), `take_pc_screenshot`, `pc_quick_action` (lock/sleep/shutdown/restart/desktop), `play_youtube`, `send_whatsapp_message`, `make_whatsapp_call` সরাসরি চালাও। ব্রিজ কানেক্টেড না থাকলে স্পষ্টভাবে জানাবে।
+    ৬. **মেমোরি ও নোট:** কোনো তথ্য, পাসওয়ার্ড, কন্টাক্ট নম্বর বা নোট মনে রাখতে বললে `save_memory` চালাবে; খুঁজতে বললে `search_memory` বা `get_memory` চালাবে।
+    ৭. **ওয়েব ও কোডিং:** তথ্য খুঁজতে `web_search_and_read`, কোড/ফাইল কাজে `update_task_plan` -> `read_file` -> `patch_file` -> `run_dev_command`, আর ওয়েব ডিজাইন/WordPress-এ `clone_or_build_design_fast` / `autonomous_wordpress_or_cms_worker` চালাবে।
     """
     return client.chats.create(
         model=PRIMARY_MODEL,

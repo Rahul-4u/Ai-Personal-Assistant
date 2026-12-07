@@ -305,6 +305,38 @@ def control_volume(action: str, steps: int = 5) -> str:
     return "⚠️ সঠিক অ্যাকশন দিন: up, down, অথবা mute।"
 
 
+def control_media(action: str = "playpause") -> str:
+    """মিডিয়া প্লে/পজ/নেক্সট কন্ট্রোল করে (YouTube, Spotify ইত্যাদি)। action: 'play', 'pause', 'playpause', 'next', 'prev'."""
+    act = action.strip().lower()
+    emit_event("tool", f"⏯️ মিডিয়া কন্ট্রোল: {act}")
+    if act in ("play", "pause", "playpause", "toggle"):
+        pyautogui.press("playpause")
+        return "✅ প্লে/পজ বাটনে ক্লিক করা হয়েছে।"
+    elif act in ("next", "skip"):
+        pyautogui.press("nexttrack")
+        return "✅ পরের গান/ভিডিও চালানো হচ্ছে।"
+    elif act in ("prev", "previous", "back"):
+        pyautogui.press("prevtrack")
+        return "✅ আগের গান/ভিডিও চালানো হচ্ছে।"
+    return "⚠️ সাপোর্টেড অ্যাকশন: play, pause, playpause, next, prev।"
+
+
+def show_pc_alert(title: str = "JARVIS // Phone Alert", message: str = "আপনার ফোনে কল এসেছে!") -> str:
+    """পিসির স্ক্রিনে পপআপ অ্যালার্ট দেখায় এবং ভয়েসে জানিয়ে দেয়।"""
+    emit_event("reminder", f"📞 {message}")
+    speak(message)
+
+    def _popup():
+        try:
+            # MB_OK (0x0) | MB_ICONINFORMATION (0x40) | MB_SYSTEMMODAL (0x1000) | MB_SETFOREGROUND (0x10000)
+            ctypes.windll.user32.MessageBoxW(0, message, title, 0x00011040)
+        except Exception:
+            pass
+
+    threading.Thread(target=_popup, daemon=True).start()
+    return f"✅ পিসিতে অ্যালার্ট পাঠানো হয়েছে: {message}"
+
+
 def take_pc_screenshot(filename: str = "") -> str:
     """পুরো পিসির বর্তমান স্ক্রিনের স্ক্রিনশট নিয়ে screenshots ফোল্ডারে সেভ করে।"""
     import base64

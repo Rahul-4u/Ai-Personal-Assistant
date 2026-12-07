@@ -284,6 +284,51 @@ def api_bridge_pair(code: str = Form(...)):
     return {"ok": True, "device": matched, "bridge": bridge_manager.get_status()}
 
 
+@app.api_route("/api/phone-alert", methods=["POST", "GET"], dependencies=[Depends(require_auth)])
+async def api_phone_alert(
+    request: Request,
+    caller: str = "",
+    message: str = "",
+):
+    """Receives incoming call/notification webhook from phone (e.g. MacroDroid) and alerts the PC."""
+    if request.method == "POST":
+        try:
+            ctype = request.headers.get("content-type", "")
+            if "application/json" in ctype:
+                body = await request.json()
+                caller = caller or str(body.get("caller", ""))
+                message = message or str(body.get("message", ""))
+            else:
+                form = await request.form()
+                caller = caller or str(form.get("caller", ""))
+                message = message or str(form.get("message", ""))
+        except Exception:
+            pass
+
+    caller_clean = caller.strip()
+    if message.strip():
+        alert_text = message.strip()
+    elif caller_clean:
+        alert_text = f"আপনার ফোনে কল এসেছে! কল করছেন: {caller_clean}"
+    else:
+        alert_text = "আপনার ফোনে কল এসেছে!"
+
+    emit_event("reminder", f"📞 {alert_text}")
+
+    try:
+        from core.tool_router import _local_show_pc_alert
+    except Exception:
+        _local_show_pc_alert = None
+
+    res = await asyncio.to_thread(
+        bridge_manager.execute_device_tool,
+        "show_pc_alert",
+        {"title": "📞 Jarvis Phone Call Alert", "message": alert_text},
+        _local_show_pc_alert,
+    )
+    return {"ok": True, "alert": alert_text, "bridge_result": res}
+
+
 # --- Memory Endpoints ---
 
 @app.get("/api/memory", dependencies=[Depends(require_auth)])

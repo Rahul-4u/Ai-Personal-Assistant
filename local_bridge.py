@@ -32,6 +32,8 @@ TOOL_DISPATCH = {
     "make_whatsapp_call": os_tools.make_whatsapp_call,
     "play_youtube": os_tools.play_youtube,
     "control_volume": os_tools.control_volume,
+    "control_media": os_tools.control_media,
+    "show_pc_alert": os_tools.show_pc_alert,
     "take_pc_screenshot": os_tools.take_pc_screenshot,
     "pc_quick_action": os_tools.pc_quick_action,
 }
