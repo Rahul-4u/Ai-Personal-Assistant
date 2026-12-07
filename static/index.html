@@ -577,6 +577,9 @@
       <div class="modal-label">Jarvis Server Access Token (Optional, for Remote Server)</div>
       <input type="password" id="tokenInput" class="modal-input" placeholder="JARVIS_ACCESS_TOKEN (if server requires auth)" />
 
+      <div class="modal-label">🔑 PC Pairing Code (From JarvisBridge / start_bridge.bat)</div>
+      <input type="text" id="pairingCodeInput" class="modal-input" placeholder="e.g. 482910 (Connects your PC)" />
+
       <div style="font-size:11px; color:var(--muted); line-height:1.4;">
         💡 <b>Serverless Mode:</b> কোনো পিসি বা ব্যাকএন্ড সার্ভার ছাড়াই আপনার ফোন সরাসরি Gemini AI-এর সাথে কাজ করবে (চ্যাট, ভয়েস, ছবি, রিমাইন্ডার ও লোকাল মেমোরি)।
       </div>
@@ -650,6 +653,7 @@
       document.getElementById("modeSelect").value = getModePref();
       document.getElementById("geminiKeyInput").value = getGeminiKey();
       document.getElementById("tokenInput").value = getAuthToken();
+      document.getElementById("pairingCodeInput").value = localStorage.getItem("jarvis_pairing_code") || "";
       document.getElementById("settingsModal").style.display = "flex";
     }
 
@@ -661,8 +665,24 @@
       localStorage.setItem("jarvis_mode_pref", document.getElementById("modeSelect").value);
       localStorage.setItem("jarvis_gemini_key", document.getElementById("geminiKeyInput").value.trim());
       localStorage.setItem("jarvis_access_token", document.getElementById("tokenInput").value.trim());
+      const pCode = document.getElementById("pairingCodeInput").value.trim();
+      localStorage.setItem("jarvis_pairing_code", pCode);
       closeSettingsModal();
       await initConnection();
+      if (pCode && activeEngine === "server") {
+        try {
+          const fd = new FormData();
+          fd.append("code", pCode);
+          const res = await apiFetch("/api/bridge/pair", { method: "POST", body: fd });
+          const data = await res.json();
+          if (data.ok) {
+            updateBridgeBadge(data.bridge, false);
+            addBubble(`✅ পিসি কানেক্ট হয়েছে: ${data.device.device_name} (Code: ${pCode})`, "ai");
+          } else {
+            addBubble(data.message || "❌ Pairing Code মেলেনি।", "ai");
+          }
+        } catch (_) {}
+      }
     }
 
     /* --- PWA Registration & Install --- */

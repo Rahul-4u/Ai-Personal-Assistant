@@ -9,6 +9,7 @@ import base64
 import json
 import os
 import platform
+import random
 import socket
 import sys
 import threading
@@ -36,12 +37,19 @@ TOOL_DISPATCH = {
 }
 
 
+def _gen_pairing_code() -> str:
+    return str(random.randint(100000, 999999))
+
+
 def load_bridge_config() -> dict:
     if os.path.exists(CONFIG_FILE):
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict) and data.get("server_url"):
+                    if not data.get("pairing_code"):
+                        data["pairing_code"] = _gen_pairing_code()
+                        save_bridge_config(data)
                     return data
         except Exception:
             pass
@@ -51,6 +59,7 @@ def load_bridge_config() -> dict:
             "server_url": env_url,
             "token": os.getenv("BRIDGE_SECRET", "").strip() or os.getenv("JARVIS_ACCESS_TOKEN", "").strip(),
             "device_name": os.getenv("DEVICE_NAME", socket.gethostname()).strip(),
+            "pairing_code": os.getenv("BRIDGE_PAIRING_CODE", "").strip() or _gen_pairing_code(),
         }
     return {}
 
@@ -103,6 +112,7 @@ def prompt_config_gui(existing: dict = None) -> dict:
         result["server_url"] = u
         result["token"] = tok_var.get().strip()
         result["device_name"] = dev_var.get().strip() or socket.gethostname()
+        result["pairing_code"] = existing.get("pairing_code") or _gen_pairing_code()
         save_bridge_config(result)
         root.destroy()
 
@@ -151,6 +161,7 @@ async def bridge_loop(cfg: dict, status_cb=None):
                     "device_id": device_name,
                     "device_name": device_name,
                     "platform": platform.system(),
+                    "pairing_code": cfg.get("pairing_code", ""),
                     "capabilities": list(TOOL_DISPATCH.keys()),
                 }))
                 if status_cb:
@@ -184,14 +195,19 @@ async def bridge_loop(cfg: dict, status_cb=None):
 def run_with_status_window(cfg: dict):
     win = tk.Tk()
     win.title("JARVIS // PC Connector Active")
-    win.geometry("420x150")
+    win.geometry("430x195")
     win.configure(bg="#040911")
     win.resizable(False, False)
 
     tk.Label(
         win, text=f"JARVIS PC CONNECTOR // {cfg.get('device_name', 'PC')}",
         font=("Segoe UI", 11, "bold"), fg="#00f0ff", bg="#040911"
-    ).pack(pady=(14, 6))
+    ).pack(pady=(12, 4))
+
+    tk.Label(
+        win, text=f"🔑 Pairing Code: {cfg.get('pairing_code', '------')}",
+        font=("Consolas", 14, "bold"), fg="#ff9f1c", bg="#071322", padx=12, pady=4
+    ).pack(pady=(2, 6))
 
     status_var = tk.StringVar(value="Starting...")
     tk.Label(
@@ -230,12 +246,18 @@ def run_with_status_window(cfg: dict):
 
 
 if __name__ == "__main__":
-    config = load_bridge_config()
-    if not config:
-        config = prompt_config_gui()
-    if not config or not config.get("server_url"):
-        sys.exit(0)
     try:
+        config = load_bridge_config()
+        if not config:
+            config = prompt_config_gui()
+        if not config or not config.get("server_url"):
+            sys.exit(0)
         run_with_status_window(config)
     except KeyboardInterrupt:
         sys.exit(0)
+    except Exception as exc:
+        try:
+            messagebox.showerror("JarvisBridge Error", str(exc))
+        except Exception:
+            pass
+        sys.exit(1)

@@ -26,9 +26,19 @@ class BridgeManager:
             "device_name": meta.get("device_name", device_id),
             "platform": meta.get("platform", "unknown"),
             "capabilities": meta.get("capabilities", []),
+            "pairing_code": str(meta.get("pairing_code", "")).strip(),
             "connected_at": time.time(),
         }
         emit_event("success", f"🔗 Local Device Bridge connected: {meta.get('device_name', device_id)}")
+
+    def find_by_pairing_code(self, code: str) -> Optional[dict]:
+        clean = (code or "").strip()
+        if not clean:
+            return None
+        for did, info in self._bridges.items():
+            if info.get("pairing_code") == clean:
+                return {"device_id": did, "device_name": info["device_name"], "platform": info["platform"]}
+        return None
 
     def unregister(self, device_id: str) -> None:
         info = self._bridges.pop(device_id, None)

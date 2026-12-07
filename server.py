@@ -272,6 +272,18 @@ def api_bridge_status():
     return bridge_manager.get_status()
 
 
+@app.post("/api/bridge/pair", dependencies=[Depends(require_auth)])
+def api_bridge_pair(code: str = Form(...)):
+    matched = bridge_manager.find_by_pairing_code(code)
+    if not matched:
+        return JSONResponse(
+            {"ok": False, "message": "❌ এই Pairing Code-এর সাথে কোনো পিসি কানেক্টেড পাওয়া যায়নি। পিসিতে start_bridge.bat চালু আছে কিনা দেখুন।"},
+            status_code=404,
+        )
+    emit_event("success", f"🔗 Paired with PC: {matched['device_name']}")
+    return {"ok": True, "device": matched, "bridge": bridge_manager.get_status()}
+
+
 # --- Memory Endpoints ---
 
 @app.get("/api/memory", dependencies=[Depends(require_auth)])
