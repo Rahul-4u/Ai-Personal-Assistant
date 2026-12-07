@@ -369,6 +369,7 @@ def clone_or_build_design_fast(
         except Exception as e:
             emit_event("info", f"⚠️ URL সরাসরি পড়া যায়নি: {e}")
 
+    ref_block = f"রেফারেন্স কোড:\n{ref_code}" if ref_code else ""
     prompt = f"""
     তুমি একজন ওয়ার্ল্ড-ক্লাস UI/UX ও ফ্রন্টএন্ড ডেভেলপার।
     কাজ: নিচের রেফারেন্স (ছবি/কোড/নির্দেশ) অনুযায়ী ১০০% হুবহু, পিক্সেল-পারফেক্ট ও রেসপনসিভ HTML + CSS তৈরি করো।
@@ -379,7 +380,7 @@ def clone_or_build_design_fast(
     ১. সম্পূর্ণ self-contained কোড দেবে (`<div class="ai-design-root">` + `<style>`), যাতে WordPress-এর থিমের সাথে কনফ্লিক্ট না হয়।
     ২. প্রিমিয়াম ফন্ট, স্পেসিং, শ্যাডো, হোভার ইফেক্ট ও মোবাইল রেসপনসিভ মিডিয়া কোয়েরি থাকবে।
     ৩. কোনো বাড়তি কথা বা ব্যাখ্যা দেবে না—শুধু সরাসরি HTML/CSS কোড দেবে।
-    {f"রেফারেন্স কোড:\n{ref_code}" if ref_code else ""}
+    {ref_block}
     """
 
     contents = [prompt]
