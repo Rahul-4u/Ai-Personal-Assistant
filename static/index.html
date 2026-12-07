@@ -2,8 +2,15 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JARVIS // Agency Dev Tactical HUD</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#00f0ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Jarvis AI" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <title>JARVIS // Personal AI Agent</title>
   <style>
     :root {
       --bg: #040911;
@@ -18,17 +25,19 @@
       --border: rgba(0, 240, 255, 0.25);
     }
 
-    * { box-sizing: border-box; font-family: 'Segoe UI', 'Consolas', sans-serif; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
 
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       background:
         radial-gradient(circle at 50% 25%, rgba(0, 240, 255, 0.08), transparent 45%),
         radial-gradient(circle at 80% 80%, rgba(16, 249, 129, 0.05), transparent 40%),
         var(--bg);
       color: var(--text);
       padding: 10px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
     }
 
     .shell {
@@ -37,7 +46,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      min-height: calc(100vh - 20px);
+      min-height: calc(100dvh - 20px);
     }
 
     /* Top Header */
@@ -47,8 +56,8 @@
       justify-content: space-between;
       background: var(--panel);
       border: 1px solid var(--border);
-      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
-      padding: 8px 16px;
+      border-radius: 10px;
+      padding: 8px 14px;
       gap: 10px;
       flex-wrap: wrap;
     }
@@ -61,13 +70,13 @@
       letter-spacing: 1px;
       color: var(--cyan);
       font-size: 15px;
+      flex-wrap: wrap;
     }
 
     .brand-sub {
       font-size: 11px;
       color: var(--muted);
       font-weight: 500;
-      letter-spacing: 0.4px;
     }
 
     .dot-live {
@@ -76,32 +85,74 @@
       border-radius: 50%;
       background: var(--green);
       box-shadow: 0 0 10px var(--green);
+      flex-shrink: 0;
     }
 
     .top-btns {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
-    .hud-btn {
+    .hud-btn, .hud-select {
       background: rgba(11, 26, 44, 0.92);
       color: var(--text);
       border: 1px solid rgba(0, 240, 255, 0.35);
-      padding: 6px 12px;
-      border-radius: 6px;
+      padding: 6px 11px;
+      border-radius: 7px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       transition: 0.15s;
+      white-space: nowrap;
     }
 
     .hud-btn:hover, .hud-btn.active {
       border-color: var(--green);
       color: var(--green);
       box-shadow: 0 0 12px rgba(16, 249, 129, 0.2);
+    }
+
+    .bridge-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: rgba(4, 14, 26, 0.9);
+      color: var(--cyan);
+    }
+    .bridge-pill.remote { border-color: var(--green); color: var(--green); }
+    .bridge-pill.cloud { border-color: var(--orange); color: var(--orange); }
+    .bridge-pill.direct { border-color: var(--purple); color: var(--purple); }
+
+    /* Mobile Tab Bar (hidden on desktop) */
+    .mobile-tabs {
+      display: none;
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .mobile-tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mobile-tab.active {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: var(--cyan);
+      color: var(--cyan);
     }
 
     /* Main 3-Column Grid */
@@ -114,12 +165,16 @@
     }
 
     @media (max-width: 1280px) {
-      .grid-3 { grid-template-columns: 250px 1fr; }
+      .grid-3 { grid-template-columns: 245px 1fr; }
       .right-panel { grid-column: 1 / -1; }
     }
 
     @media (max-width: 860px) {
+      .brand-sub { display: none; }
+      .mobile-tabs { display: flex; }
       .grid-3 { grid-template-columns: 1fr; }
+      .panel.mobile-hidden { display: none !important; }
+      .chat-box { max-height: 46dvh !important; min-height: 220px !important; }
     }
 
     .panel {
@@ -145,11 +200,7 @@
     }
 
     /* Left Panel */
-    .quick-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
+    .quick-list { display: flex; flex-direction: column; gap: 7px; }
 
     .quick-btn {
       width: 100%;
@@ -181,8 +232,26 @@
       max-height: 360px;
     }
 
+    .mem-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 7px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed rgba(0, 240, 255, 0.1);
+    }
     .mem-key { color: var(--green); font-weight: 700; }
     .mem-val { color: #cbd5e1; word-break: break-word; }
+    .mem-del {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 0 4px;
+    }
+    .mem-del:hover { color: var(--red); }
 
     /* Center Face + Command Center */
     .face-strip {
@@ -197,45 +266,21 @@
       flex-wrap: wrap;
     }
 
-    .face-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .face-wrap { display: flex; align-items: center; gap: 12px; }
 
     canvas#faceCanvas {
-      width: 110px;
-      height: 92px;
+      width: 96px;
+      height: 80px;
       border-radius: 8px;
       border: 1px solid rgba(0, 240, 255, 0.3);
       background: #030912;
       cursor: pointer;
     }
 
-    .face-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .face-label {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--cyan);
-      letter-spacing: 0.8px;
-    }
-
-    .face-sub {
-      font-size: 11.5px;
-      color: var(--green);
-    }
-
-    .face-controls {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .face-meta { display: flex; flex-direction: column; gap: 4px; }
+    .face-label { font-size: 13px; font-weight: 700; color: var(--cyan); letter-spacing: 0.8px; }
+    .face-sub { font-size: 11.5px; color: var(--green); }
+    .face-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .chat-box {
       flex: 1;
@@ -258,6 +303,7 @@
       line-height: 1.5;
       max-width: 92%;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .bubble.ai {
@@ -283,31 +329,40 @@
       font-size: 12px;
     }
 
-    .img-preview-strip img {
-      height: 44px;
-      border-radius: 4px;
+    .img-preview-strip img { height: 44px; border-radius: 4px; }
+
+    .audio-unlock-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 159, 28, 0.14);
+      border: 1px solid var(--orange);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--orange);
     }
 
     .composer {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       align-items: flex-end;
     }
 
     textarea#promptInput {
       flex: 1;
-      min-height: 54px;
+      min-height: 48px;
       max-height: 140px;
       background: #061220;
       border: 1px solid rgba(0, 240, 255, 0.35);
       color: var(--text);
       border-radius: 8px;
       padding: 9px 11px;
-      font-size: 13px;
+      font-size: 13.5px;
       resize: vertical;
       outline: none;
     }
-
     textarea#promptInput:focus { border-color: var(--green); }
 
     /* Right Workspace Panel */
@@ -315,7 +370,7 @@
       background: #030811;
       border: 1px solid rgba(0, 240, 255, 0.22);
       border-radius: 8px;
-      min-height: 190px;
+      min-height: 180px;
       max-height: 250px;
       display: flex;
       align-items: center;
@@ -326,12 +381,7 @@
       padding: 8px;
       text-align: center;
     }
-
-    .browser-frame img {
-      max-width: 100%;
-      max-height: 230px;
-      border-radius: 6px;
-    }
+    .browser-frame img { max-width: 100%; max-height: 230px; border-radius: 6px; }
 
     .feed-box {
       flex: 1;
@@ -354,6 +404,40 @@
       background: rgba(255, 255, 255, 0.02);
       border-radius: 0 5px 5px 0;
     }
+
+    /* Settings / Auth Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      background: #071322;
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-label { font-size: 11.5px; color: var(--cyan); font-weight: 700; }
+    .modal-input {
+      width: 100%;
+      background: #040b15;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      outline: none;
+    }
   </style>
 </head>
 <body ondragover="event.preventDefault()" ondrop="handleDrop(event)">
@@ -361,26 +445,41 @@
     <div class="topbar">
       <div class="brand">
         <span class="dot-live"></span>
-        <span>JARVIS // AGENCY DEV AGENT</span>
-        <span class="brand-sub">Antigravity-Style Live Workspace</span>
+        <span>JARVIS // PERSONAL AI</span>
+        <span class="brand-sub">Cross-Device Tactical PWA</span>
+        <span class="bridge-pill" id="bridgeBadge" title="Connection & Bridge Status">DETECTING...</span>
       </div>
       <div class="top-btns">
-        <a href="/voice" class="hud-btn active">🎙️ FULL VOICE HUD</a>
-        <button class="hud-btn" id="voiceToggleBtn" onclick="toggleVoiceReply()">🔊 VOICE REPLY: ON</button>
+        <button class="hud-btn" id="installAppBtn" style="display:none;" onclick="triggerInstallPWA()">📲 INSTALL APP</button>
+        <a href="voice.html" id="voiceHudLink" class="hud-btn active">🎙️ VOICE HUD</a>
+        <button class="hud-btn" id="voiceToggleBtn" onclick="toggleVoiceReply()">🔊 VOICE: ON</button>
+        <select id="langSelect" class="hud-select" onchange="saveUiPrefs()">
+          <option value="bn-BD">বাংলা / Banglish</option>
+          <option value="en-US">English</option>
+        </select>
+        <button class="hud-btn" onclick="openSettingsModal()" title="Serverless API Key / Auth Settings">⚙️</button>
         <button class="hud-btn" onclick="sendQuick('/reset')">🔄 RESET</button>
       </div>
     </div>
 
+    <!-- Mobile Navigation Tabs -->
+    <div class="mobile-tabs">
+      <button class="mobile-tab active" id="mTabChat" onclick="switchMobileTab('chat')">💬 Command</button>
+      <button class="mobile-tab" id="mTabLive" onclick="switchMobileTab('live')">⚡ Live</button>
+      <button class="mobile-tab" id="mTabMem" onclick="switchMobileTab('mem')">🧠 Memory & Actions</button>
+    </div>
+
     <div class="grid-3">
       <!-- LEFT -->
-      <div class="panel">
+      <div class="panel mobile-hidden" id="leftPanel">
         <div>
           <div class="section-title">QUICK ACTIONS</div>
           <div class="quick-list">
-            <button class="quick-btn" onclick="sendQuick('আমার প্রজেক্টের ফাইল স্ট্রাকচার স্ক্যান করো')">📁 প্রজেক্ট স্ক্যান</button>
+            <button class="quick-btn" onclick="sendQuick('আজকের গুরুত্বপূর্ণ কাজের একটি প্ল্যান বানিয়ে দাও')">📋 আজকের প্ল্যান</button>
             <button class="quick-btn" onclick="sendQuick('একটি আধুনিক ল্যান্ডিং পেজের ডিজাইন তৈরি করো')">🚀 নতুন সাইট তৈরি</button>
-            <button class="quick-btn" onclick="sendQuick('Elementor-এর জন্য একটি সুন্দর হিরো সেকশন JSON টেমপ্লেট তৈরি করো')">🎨 Elementor / WP অটোমেশন</button>
-            <button class="quick-btn" onclick="sendQuick('একটি স্ক্রিনশট নাও')">📸 স্ক্রিনশট নাও</button>
+            <button class="quick-btn" onclick="sendQuick('আমার প্রজেক্টের ফাইল স্ট্রাকচার স্ক্যান করো')">📁 প্রজেক্ট স্ক্যান (PC)</button>
+            <button class="quick-btn" onclick="sendQuick('একটি স্ক্রিনশট নাও')">📸 পিসি স্ক্রিনশট</button>
+            <button class="quick-btn" onclick="sendQuick('1 মিনিট পর পানি খাওয়ার রিমাইন্ডার দাও')">⏰ রিমাইন্ডার সেট</button>
           </div>
         </div>
 
@@ -391,7 +490,7 @@
       </div>
 
       <!-- CENTER -->
-      <div class="panel">
+      <div class="panel" id="centerPanel">
         <div class="face-strip">
           <div class="face-wrap">
             <canvas id="faceCanvas" width="140" height="115" onclick="speakSampleFace()" title="ক্লিক করলে ফেস অ্যানিমেশন ও ভয়েস টেস্ট হবে"></canvas>
@@ -402,15 +501,19 @@
           </div>
 
           <div class="face-controls">
-            <button class="hud-btn active" id="btnFaceFemale" onclick="setFaceStyle('female')">♀️ FEMALE FACE</button>
-            <button class="hud-btn" id="btnFaceMale" onclick="setFaceStyle('male')">♂️ MALE FACE</button>
+            <button class="hud-btn active" id="btnFaceFemale" onclick="setFaceStyle('female')">♀️ FEMALE</button>
+            <button class="hud-btn" id="btnFaceMale" onclick="setFaceStyle('male')">♂️ MALE</button>
             <button class="hud-btn" id="btnFaceOrb" onclick="setFaceStyle('orb')">⚛️ ORB</button>
           </div>
         </div>
 
-        <div class="section-title" style="margin-bottom:0;">🤖 কমান্ড সেন্টার</div>
+        <div class="audio-unlock-bar" id="audioUnlockBar">
+          <span>🔇 মোবাইল ব্রাউজারে অটো-সাউন্ড ব্লক হয়েছে।</span>
+          <button class="hud-btn active" onclick="playPendingAudio()">🔊 Play Reply</button>
+        </div>
+
         <div class="chat-box" id="chatBox">
-          <div class="bubble ai">হ্যালো! ছবি দিতে 📎 বাটনে ক্লিক করুন, Ctrl + V চাপুন, অথবা ছবি টেনে এনে এখানে ছাড়ুন। কথা বলতে 🎙️ বাটনে ক্লিক করুন।</div>
+          <div class="bubble ai">হ্যালো! বাংলা, বাংলিশ বা ইংরেজিতে যেকোনো কমান্ড দিন। ছবি দিতে 📎 বাটন বা Ctrl+V ব্যবহার করুন, আর কথা বলতে 🎙️ চাপুন।</div>
         </div>
 
         <div class="img-preview-strip" id="imgStrip">
@@ -426,7 +529,7 @@
           <button class="hud-btn" id="micRecordBtn" onclick="toggleMicDictation()" title="কথা বলুন">🎙️</button>
           <textarea
             id="promptInput"
-            placeholder="কমান্ড লিখুন বা ছবি পেস্ট করুন (Enter দিলে পাঠানো হবে)..."
+            placeholder="কমান্ড লিখুন (বাংলা / Banglish / English)..."
             onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendChat(); }"
             onpaste="handlePaste(event)"
           ></textarea>
@@ -435,11 +538,11 @@
       </div>
 
       <!-- RIGHT -->
-      <div class="panel right-panel">
+      <div class="panel right-panel mobile-hidden" id="rightPanel">
         <div>
-          <div class="section-title">🖥️ Live Browser View</div>
+          <div class="section-title">🖥️ Live Screen / Browser View</div>
           <div class="browser-frame" id="browserFrame">
-            ব্রাউজার চালু হলে এখানে লাইভ দেখা যাবে
+            ব্রাউজার বা পিসি স্ক্রিনশট এখানে লাইভ দেখা যাবে
           </div>
         </div>
 
@@ -456,6 +559,38 @@
     </div>
   </div>
 
+  <!-- Settings / Serverless & Auth Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="section-title" style="margin:0;">⚙️ JARVIS CONNECTION & API SETTINGS</div>
+
+      <div class="modal-label">Execution Mode</div>
+      <select id="modeSelect" class="modal-input">
+        <option value="auto">Auto (Use Server if online, else Serverless)</option>
+        <option value="serverless">Serverless Direct (No Server Needed)</option>
+        <option value="server">Jarvis Server Only</option>
+      </select>
+
+      <div class="modal-label">Gemini API Key (For Serverless / No-Server Mode)</div>
+      <input type="password" id="geminiKeyInput" class="modal-input" placeholder="AIzaSy... (Saved only on this device)" />
+
+      <div class="modal-label">Jarvis Server Access Token (Optional, for Remote Server)</div>
+      <input type="password" id="tokenInput" class="modal-input" placeholder="JARVIS_ACCESS_TOKEN (if server requires auth)" />
+
+      <div style="font-size:11px; color:var(--muted); line-height:1.4;">
+        💡 <b>Serverless Mode:</b> কোনো পিসি বা ব্যাকএন্ড সার্ভার ছাড়াই আপনার ফোন সরাসরি Gemini AI-এর সাথে কাজ করবে (চ্যাট, ভয়েস, ছবি, রিমাইন্ডার ও লোকাল মেমোরি)।
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-top:4px;">
+        <a href="/download/bridge" class="hud-btn" style="font-size:11px;">💻 PC Connector (.exe)</a>
+        <div style="display:flex; gap:8px;">
+          <button class="hud-btn" onclick="closeSettingsModal()">Cancel</button>
+          <button class="hud-btn active" onclick="saveSettings()">Save & Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const chatBox = document.getElementById("chatBox");
     const feedBox = document.getElementById("feedBox");
@@ -465,12 +600,109 @@
     const imgStrip = document.getElementById("imgStrip");
     const imgThumb = document.getElementById("imgThumb");
     const imgName = document.getElementById("imgName");
+    const langSelect = document.getElementById("langSelect");
 
     let attachedFile = null;
-    let voiceReplyEnabled = true;
-    let faceStyle = "female"; // "female" | "male" | "orb"
-    let faceMood = "idle"; // "idle" | "busy" | "speaking"
+    let voiceReplyEnabled = localStorage.getItem("jarvis_voice_reply") !== "false";
+    let faceStyle = localStorage.getItem("jarvis_face_style") || "female";
+    let faceMood = "idle";
     let currentAudio = null;
+    let pendingAudioUrl = null;
+    let deferredInstallPrompt = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingFallback = false;
+    let sseSource = null;
+
+    let serverOnline = false;
+    let activeEngine = "serverless"; // "server" | "serverless"
+    let directHistory = [];
+
+    if (localStorage.getItem("jarvis_lang")) {
+      langSelect.value = localStorage.getItem("jarvis_lang");
+    }
+
+    function getAuthToken() {
+      return localStorage.getItem("jarvis_access_token") || "";
+    }
+
+    function getGeminiKey() {
+      return localStorage.getItem("jarvis_gemini_key") || "";
+    }
+
+    function getModePref() {
+      return localStorage.getItem("jarvis_mode_pref") || "auto";
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      const tok = getAuthToken();
+      if (tok) headers.set("Authorization", `Bearer ${tok}`);
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        openSettingsModal();
+        throw new Error("Unauthorized");
+      }
+      return res;
+    }
+
+    function openSettingsModal() {
+      document.getElementById("modeSelect").value = getModePref();
+      document.getElementById("geminiKeyInput").value = getGeminiKey();
+      document.getElementById("tokenInput").value = getAuthToken();
+      document.getElementById("settingsModal").style.display = "flex";
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").style.display = "none";
+    }
+
+    async function saveSettings() {
+      localStorage.setItem("jarvis_mode_pref", document.getElementById("modeSelect").value);
+      localStorage.setItem("jarvis_gemini_key", document.getElementById("geminiKeyInput").value.trim());
+      localStorage.setItem("jarvis_access_token", document.getElementById("tokenInput").value.trim());
+      closeSettingsModal();
+      await initConnection();
+    }
+
+    /* --- PWA Registration & Install --- */
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("installAppBtn").style.display = "inline-block";
+    });
+
+    async function triggerInstallPWA() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById("installAppBtn").style.display = "none";
+      } else {
+        alert("iPhone/iPad-এ ইনস্টল করতে Safari-র Share আইকন -> 'Add to Home Screen' চাপুন।");
+      }
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+    if (isIos && !isStandalone) {
+      document.getElementById("installAppBtn").style.display = "inline-block";
+    }
+
+    /* --- Mobile Tabs --- */
+    function switchMobileTab(tab) {
+      document.getElementById("mTabChat").classList.toggle("active", tab === "chat");
+      document.getElementById("mTabLive").classList.toggle("active", tab === "live");
+      document.getElementById("mTabMem").classList.toggle("active", tab === "mem");
+
+      document.getElementById("centerPanel").classList.toggle("mobile-hidden", tab !== "chat");
+      document.getElementById("rightPanel").classList.toggle("mobile-hidden", tab !== "live");
+      document.getElementById("leftPanel").classList.toggle("mobile-hidden", tab !== "mem");
+    }
 
     /* --- Holographic Face Canvas --- */
     const fCanvas = document.getElementById("faceCanvas");
@@ -506,7 +738,6 @@
         fCtx.arc(0, 0, 14 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
         fCtx.fill();
       } else {
-        // Head contour
         fCtx.lineWidth = 2;
         fCtx.beginPath();
         if (faceStyle === "female") {
@@ -518,14 +749,12 @@
         }
         fCtx.stroke();
 
-        // Eyes
         const blink = Math.sin(t * 1.4) > 0.96 ? 1 : 3.2;
         fCtx.beginPath();
         fCtx.ellipse(-8, -10, 4, blink, 0, 0, Math.PI * 2);
         fCtx.ellipse(8, -10, 4, blink, 0, 0, Math.PI * 2);
         fCtx.fill();
 
-        // Mouth / voice wave
         fCtx.beginPath();
         if (faceMood === "speaking") {
           const openH = 3 + Math.abs(Math.sin(t * 8)) * 7;
@@ -537,7 +766,6 @@
           fCtx.stroke();
         }
 
-        // Shoulder line
         fCtx.beginPath();
         fCtx.moveTo(-34, 42);
         fCtx.quadraticCurveTo(0, 24, 34, 42);
@@ -549,48 +777,231 @@
     }
     drawFace();
 
+    function saveUiPrefs() {
+      localStorage.setItem("jarvis_lang", langSelect.value);
+      localStorage.setItem("jarvis_voice_reply", String(voiceReplyEnabled));
+      localStorage.setItem("jarvis_face_style", faceStyle);
+    }
+
     function setFaceStyle(style) {
       faceStyle = style;
+      saveUiPrefs();
       document.getElementById("btnFaceFemale").classList.toggle("active", style === "female");
       document.getElementById("btnFaceMale").classList.toggle("active", style === "male");
       document.getElementById("btnFaceOrb").classList.toggle("active", style === "orb");
       document.getElementById("faceTitle").textContent = `JARVIS HOLO-FACE // ${style.toUpperCase()}`;
     }
 
+    function syncVoiceToggleBtn() {
+      const btn = document.getElementById("voiceToggleBtn");
+      btn.textContent = voiceReplyEnabled ? "🔊 VOICE: ON" : "🔇 VOICE: OFF";
+      btn.classList.toggle("active", voiceReplyEnabled);
+    }
+
     function toggleVoiceReply() {
       voiceReplyEnabled = !voiceReplyEnabled;
-      const btn = document.getElementById("voiceToggleBtn");
-      btn.textContent = voiceReplyEnabled ? "🔊 VOICE REPLY: ON" : "🔇 VOICE REPLY: OFF";
-      btn.classList.toggle("active", voiceReplyEnabled);
+      saveUiPrefs();
+      syncVoiceToggleBtn();
+    }
+
+    function playPendingAudio() {
+      if (!pendingAudioUrl) return;
+      const a = new Audio(pendingAudioUrl);
+      document.getElementById("audioUnlockBar").style.display = "none";
+      a.play().catch(() => {});
+    }
+
+    function fallbackBrowserSpeech(text) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window)) return resolve();
+        window.speechSynthesis.cancel();
+        const clean = String(text).replace(/```[\s\S]*?```/g, "Code generated.").replace(/[*_#`~>|]/g, "").slice(0, 300);
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = /[\u0980-\u09FF]/.test(clean) ? "bn-BD" : "en-US";
+        u.onend = resolve;
+        u.onerror = resolve;
+        window.speechSynthesis.speak(u);
+      });
     }
 
     async function speakText(text) {
       if (!voiceReplyEnabled || !text) return;
       faceMood = "speaking";
       document.getElementById("faceStatus").textContent = "🔊 SPEAKING...";
+
+      if (activeEngine === "serverless") {
+        await fallbackBrowserSpeech(text);
+        faceMood = "idle";
+        document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+        return;
+      }
+
       try {
         const fd = new FormData();
         fd.append("text", text);
         fd.append("gender", faceStyle === "male" ? "male" : "female");
-        const res = await fetch("/api/tts", { method: "POST", body: fd });
+        const res = await apiFetch("/api/tts", { method: "POST", body: fd });
         const blob = await res.blob();
         if (blob && blob.size > 300) {
           const url = URL.createObjectURL(blob);
+          pendingAudioUrl = url;
           await new Promise((resolve) => {
             if (currentAudio) { try { currentAudio.pause(); } catch (_) {} }
             currentAudio = new Audio(url);
-            currentAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
-            currentAudio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
-            currentAudio.play().catch(() => resolve());
+            currentAudio.onended = () => { URL.revokeObjectURL(url); pendingAudioUrl = null; resolve(); };
+            currentAudio.onerror = async () => { await fallbackBrowserSpeech(text); resolve(); };
+            currentAudio.play().catch(() => {
+              document.getElementById("audioUnlockBar").style.display = "flex";
+              resolve();
+            });
           });
+        } else {
+          await fallbackBrowserSpeech(text);
         }
-      } catch (_) {}
+      } catch (_) {
+        await fallbackBrowserSpeech(text);
+      }
       faceMood = "idle";
       document.getElementById("faceStatus").textContent = "● ONLINE & READY";
     }
 
     function speakSampleFace() {
       speakText(faceStyle === "male" ? "হ্যালো, আমি জারভিস। প্রস্তুত আছি।" : "হ্যালো, আমি জারভিস। কীভাবে সাহায্য করতে পারি?");
+    }
+
+    /* --- Local Browser Memory (for Serverless Mode) --- */
+    function loadLocalMemoryObj() {
+      try {
+        return JSON.parse(localStorage.getItem("jarvis_local_memory") || "{}") || {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLocalMemoryObj(obj) {
+      localStorage.setItem("jarvis_local_memory", JSON.stringify(obj));
+    }
+
+    /* --- Serverless Direct Gemini Engine --- */
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runServerlessGemini(userText, fileObj = null, audioBlob = null) {
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        openSettingsModal();
+        return "⚠️ Serverless মোডে চালানোর জন্য ⚙️ Settings-এ আপনার Gemini API Key দিন।";
+      }
+
+      const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+      const mem = loadLocalMemoryObj();
+      const sysPrompt = `You are Jarvis, the user's personal AI assistant. Understand Bengali, Banglish, and English naturally and reply concisely in the user's language.
+Current local time: ${nowStr}
+Current saved memory: ${JSON.stringify(mem)}
+Rules:
+1. If the user asks to remember/save something permanently, include at the end: [[SAVE_MEM:key=value]]
+2. If the user asks to delete a memory key, include: [[DEL_MEM:key]]
+3. If the user asks to open a website or web app on this phone/browser RIGHT NOW (e.g. Facebook, YouTube, Instagram, Google, WhatsApp web/chat, Gmail, Google Sheets): include [[OPEN_URL:https://...]]
+4. If the user asks to RUN A TASK AT A SPECIFIC TIME (e.g. "1:10pm e gan chalao", "10 minute por X koro"), include at the end: [[SCHEDULE:HH:MM|task command]] (24-hour HH:MM) or [[SCHEDULE:+Nm|task command]] (for N minutes). Do NOT just set a reminder — schedule the actual task!
+5. If the user asks to shut down, lock, or control their Windows PC while in Serverless Mode (no PC bridge connected), clearly tell them that PC control requires connecting to their PC's Jarvis Server / Local Bridge.`;
+
+      const parts = [];
+      if (userText) parts.push({ text: userText });
+      if (fileObj) {
+        const b64 = await fileToBase64(fileObj);
+        parts.push({ inlineData: { mimeType: fileObj.type || "image/png", data: b64 } });
+      }
+      if (audioBlob) {
+        const b64 = await fileToBase64(audioBlob);
+        parts.push({
+          text: "Listen to this voice command (Bengali, Banglish, or English) and respond concisely in the same language."
+        });
+        parts.push({ inlineData: { mimeType: audioBlob.type || "audio/webm", data: b64 } });
+      }
+
+      directHistory.push({ role: "user", parts });
+      if (directHistory.length > 16) directHistory = directHistory.slice(-16);
+
+      addFeed("⚡ Direct Gemini API কল হচ্ছে...");
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: directHistory,
+          generationConfig: { temperature: 0.25 }
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error?.message || "Gemini API error");
+      }
+
+      let reply = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "সম্পন্ন!";
+      directHistory.push({ role: "model", parts: [{ text: reply }] });
+
+      // Process memory tags
+      const saveMatches = [...reply.matchAll(/\[\[SAVE_MEM:(.*?)=(.*?)\]\]/g)];
+      for (const m of saveMatches) {
+        const k = m[1].trim();
+        const v = m[2].trim();
+        if (k) {
+          mem[k] = v;
+          saveLocalMemoryObj(mem);
+          addFeed(`🧠 মেমোরি সেভ হয়েছে: ${k}`);
+        }
+      }
+      const delMatches = [...reply.matchAll(/\[\[DEL_MEM:(.*?)\]\]/g)];
+      for (const m of delMatches) {
+        const k = m[1].trim();
+        if (k in mem) {
+          delete mem[k];
+          saveLocalMemoryObj(mem);
+          addFeed(`🗑️ মেমোরি মুছে ফেলা হয়েছে: ${k}`);
+        }
+      }
+
+      const urlMatches = [...reply.matchAll(/\[\[OPEN_URL:(https?:\/\/[^\]]+)\]\]/g)];
+      const openedUrls = urlMatches.map((m) => m[1].trim());
+      for (const u of openedUrls) {
+        addFeed(`🌐 Opening: ${u}`);
+        try { window.open(u, "_blank", "noopener"); } catch (_) {}
+      }
+
+      const schedMatches = [...reply.matchAll(/\[\[SCHEDULE:(.*?)\|(.*?)\]\]/g)];
+      for (const m of schedMatches) {
+        const when = m[1].trim();
+        const taskCmd = m[2].trim();
+        let delayMs = 60000;
+        let label = when;
+        const rel = when.match(/^\+(\d+(?:\.\d+)?)m$/i);
+        const clk = when.match(/^(\d{1,2}):(\d{2})$/);
+        if (rel) {
+          delayMs = Math.max(2000, parseFloat(rel[1]) * 60000);
+          label = new Date(Date.now() + delayMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } else if (clk) {
+          const now = new Date();
+          const target = new Date();
+          target.setHours(parseInt(clk[1], 10), parseInt(clk[2], 10), 0, 0);
+          if (target <= now) target.setDate(target.getDate() + 1);
+          delayMs = Math.max(2000, target.getTime() - now.getTime());
+          label = target.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        }
+        enqueueScheduledTask(Date.now() + delayMs, label, taskCmd);
+      }
+
+      reply = reply.replace(/\[\[(?:SAVE_MEM|DEL_MEM|OPEN_URL|SCHEDULE):.*?\]\]/g, "").trim();
+      renderMemory(mem);
+      addFeed("✨ Direct Gemini উত্তর সম্পন্ন!");
+      return { reply, urls: openedUrls };
     }
 
     /* --- Image Attachment --- */
@@ -628,32 +1039,109 @@
       if (file) attachImageFile(file);
     }
 
-    /* --- Mic Dictation --- */
-    function toggleMicDictation() {
+    /* --- Voice Input (Web Speech API + MediaRecorder Fallback) --- */
+    async function toggleMicDictation() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        addFeed("⚠️ এই ব্রাউজারে মাইক্রোফোন সাপোর্ট নেই।");
+      const micBtn = document.getElementById("micRecordBtn");
+
+      if (SR) {
+        const rec = new SR();
+        rec.lang = langSelect.value;
+        document.getElementById("faceStatus").textContent = "🎙️ LISTENING...";
+        micBtn.classList.add("active");
+        rec.onresult = (ev) => {
+          const txt = ev.results[0][0].transcript;
+          promptInput.value = txt;
+          sendChat();
+        };
+        rec.onend = () => {
+          micBtn.classList.remove("active");
+          if (faceMood !== "speaking") document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+        };
+        rec.start();
         return;
       }
-      const rec = new SR();
-      rec.lang = "bn-BD";
-      document.getElementById("faceStatus").textContent = "🎙️ LISTENING...";
-      rec.onresult = (ev) => {
-        const txt = ev.results[0][0].transcript;
-        promptInput.value = txt;
-        sendChat();
-      };
-      rec.onend = () => {
-        if (faceMood !== "speaking") document.getElementById("faceStatus").textContent = "● ONLINE & READY";
-      };
-      rec.start();
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        addFeed("⚠️ এই ব্রাউজারে মাইক্রোফোন অ্যাক্সেস নেই (HTTPS প্রয়োজন)।");
+        return;
+      }
+
+      if (isRecordingFallback && mediaRecorder) {
+        mediaRecorder.stop();
+        isRecordingFallback = false;
+        micBtn.classList.remove("active");
+        micBtn.textContent = "🎙️";
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          faceMood = "busy";
+          document.getElementById("faceStatus").textContent = "⚡ PROCESSING VOICE...";
+          addBubble("🎙️ [Voice Command Sent]", "user");
+          try {
+            let reply = "";
+            let urls = [];
+            if (activeEngine === "serverless") {
+              const out = await runServerlessGemini("", null, blob);
+              if (typeof out === "string") { reply = out; }
+              else { reply = out.reply; urls = out.urls || []; }
+            } else {
+              const fd = new FormData();
+              fd.append("audio", blob, "voice_cmd.webm");
+              fd.append("client_tts", "1");
+              const res = await apiFetch("/api/voice", { method: "POST", body: fd });
+              const data = await res.json();
+              reply = data.reply || "সম্পন্ন!";
+              if (data.memory) renderMemory(data.memory);
+            }
+            addBubble(reply, "ai", urls);
+            await speakText(reply);
+          } catch (err) {
+            addBubble("⚠️ ভয়েস প্রসেস করতে সমস্যা হয়েছে: " + err.message, "ai");
+            faceMood = "idle";
+            document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+          }
+        };
+        mediaRecorder.start();
+        isRecordingFallback = true;
+        micBtn.classList.add("active");
+        micBtn.textContent = "⏹️";
+        document.getElementById("faceStatus").textContent = "🔴 RECORDING... (Tap ⏹️)";
+      } catch (err) {
+        addFeed("⚠️ মাইক্রোফোন চালু করা যায়নি: " + err.message);
+      }
     }
 
-    /* --- Chat & Memory & SSE --- */
-    function addBubble(text, who = "ai") {
+    /* --- Chat, Memory, Bridge & SSE --- */
+    function addBubble(text, who = "ai", actionUrls = []) {
       const div = document.createElement("div");
       div.className = `bubble ${who}`;
       div.textContent = text;
+      if (actionUrls && actionUrls.length) {
+        const wrap = document.createElement("div");
+        wrap.style.marginTop = "8px";
+        wrap.style.display = "flex";
+        wrap.style.gap = "6px";
+        wrap.style.flexWrap = "wrap";
+        for (const u of actionUrls) {
+          const a = document.createElement("a");
+          a.href = u;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.className = "hud-btn active";
+          a.textContent = "🚀 Open Link";
+          wrap.appendChild(a);
+        }
+        div.appendChild(wrap);
+      }
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -673,32 +1161,235 @@
         return;
       }
       memoryBox.innerHTML = entries
-        .map(([k, v]) => `<div style="margin-bottom:6px;"><span class="mem-key">${escapeHtml(k)}:</span> <span class="mem-val">${escapeHtml(String(v))}</span></div>`)
+        .map(([k, v]) => `
+          <div class="mem-row">
+            <div><span class="mem-key">${escapeHtml(k)}:</span> <span class="mem-val">${escapeHtml(String(v))}</span></div>
+            <button class="mem-del" onclick="removeMemoryKey('${encodeURIComponent(k)}')" title="Delete">✕</button>
+          </div>
+        `)
         .join("");
+    }
+
+    async function removeMemoryKey(encodedKey) {
+      const key = decodeURIComponent(encodedKey);
+      if (activeEngine === "serverless") {
+        const mem = loadLocalMemoryObj();
+        delete mem[key];
+        saveLocalMemoryObj(mem);
+        renderMemory(mem);
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/memory/${encodedKey}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.memory) renderMemory(data.memory);
+      } catch (_) {}
     }
 
     function escapeHtml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function updateBridgeBadge(bridge, isServerless = false) {
+      const el = document.getElementById("bridgeBadge");
+      el.className = "bridge-pill";
+      if (isServerless) {
+        el.textContent = "MODE: SERVERLESS DIRECT";
+        el.classList.add("direct");
+        return;
+      }
+      if (!bridge) return;
+      if (bridge.mode === "REMOTE-BRIDGE") {
+        const name = bridge.connected_bridges?.[0]?.device_name || "PC";
+        el.textContent = `BRIDGE: ${name}`;
+        el.classList.add("remote");
+      } else if (bridge.mode === "LOCAL-DIRECT") {
+        el.textContent = "BRIDGE: LOCAL-DIRECT";
+        el.classList.add("remote");
+      } else {
+        el.textContent = "BRIDGE: CLOUD-ONLY";
+        el.classList.add("cloud");
+      }
+    }
+
     async function loadMemory() {
+      if (activeEngine === "serverless") {
+        renderMemory(loadLocalMemoryObj());
+        return;
+      }
       try {
-        const res = await fetch("/api/memory");
+        const res = await apiFetch("/api/memory");
         renderMemory(await res.json());
       } catch (_) {}
     }
 
     function connectSSE() {
-      const es = new EventSource("/api/events");
-      es.onmessage = (ev) => {
+      if (sseSource) { try { sseSource.close(); } catch (_) {} }
+      if (activeEngine !== "server") return;
+      const tok = getAuthToken();
+      const sseUrl = tok ? `/api/events?token=${encodeURIComponent(tok)}` : "/api/events";
+      sseSource = new EventSource(sseUrl);
+      sseSource.onmessage = (ev) => {
         try {
           const d = JSON.parse(ev.data);
           if (d.message) addFeed(d.message);
+          if (d.type === "reminder" && d.message) {
+            addBubble(d.message, "ai");
+            speakText(d.message);
+          }
           if (d.image) {
-            browserFrame.innerHTML = `<img src="data:image/jpeg;base64,${d.image}" alt="Live browser" />`;
+            browserFrame.innerHTML = `<img src="data:image/jpeg;base64,${d.image}" alt="Live screen" />`;
           }
         } catch (_) {}
       };
+    }
+
+    /* --- Persistent Scheduled Tasks (survives page reload) --- */
+    function loadScheduledTasks() {
+      try { return JSON.parse(localStorage.getItem("jarvis_scheduled_tasks") || "[]") || []; }
+      catch (_) { return []; }
+    }
+
+    function saveScheduledTasks(list) {
+      localStorage.setItem("jarvis_scheduled_tasks", JSON.stringify(list));
+    }
+
+    function enqueueScheduledTask(dueAtMs, label, taskCmd) {
+      const list = loadScheduledTasks();
+      list.push({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 6), dueAt: dueAtMs, label, taskCmd });
+      saveScheduledTasks(list);
+      addFeed(`⏰ Task scheduled (${label}): ${taskCmd}`);
+    }
+
+    async function executeScheduledItem(item) {
+      addFeed(`⚡ Executing scheduled task (${item.label}): ${item.taskCmd}`);
+      const fast = fastClientAction(item.taskCmd, true);
+      if (fast) {
+        try { window.open(fast.url, "_blank", "noopener"); } catch (_) {}
+        const msg = `⏰ [${item.label}] ${fast.reply}`;
+        addBubble(msg, "ai", [fast.url]);
+        speakText(fast.reply);
+        return;
+      }
+      if (activeEngine === "serverless") {
+        try {
+          const out = await runServerlessGemini(item.taskCmd, null, null);
+          const r = typeof out === "string" ? out : out.reply;
+          const u = typeof out === "string" ? [] : (out.urls || []);
+          addBubble(`⏰ [${item.label}] ${r}`, "ai", u);
+          speakText(r);
+        } catch (_) {}
+      }
+    }
+
+    setInterval(() => {
+      const list = loadScheduledTasks();
+      if (!list.length) return;
+      const now = Date.now();
+      const remaining = [];
+      const due = [];
+      for (const item of list) {
+        if (item.dueAt <= now) due.push(item);
+        else remaining.push(item);
+      }
+      if (due.length) {
+        saveScheduledTasks(remaining);
+        for (const item of due) executeScheduledItem(item);
+      }
+    }, 5000);
+
+    function parseClientSchedule(msg) {
+      const m = msg.trim();
+      const isPureReminder = /(remind|রিমাইন্ডার)/i.test(m) && !/(open|play|duko|chalao|search|ঢুকো|চালাও|খোলো)/i.test(m);
+      if (isPureReminder) return null;
+
+      const clk = m.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i);
+      if (clk) {
+        let h = parseInt(clk[1], 10);
+        const min = parseInt(clk[2], 10);
+        const ap = (clk[3] || "").toLowerCase();
+        if (ap === "pm" && h < 12) h += 12;
+        if (ap === "am" && h === 12) h = 0;
+        const now = new Date();
+        const target = new Date();
+        target.setHours(h, min, 0, 0);
+        if (target <= now) target.setDate(target.getDate() + 1);
+        const rem = (m.slice(0, clk.index) + " " + m.slice(clk.index + clk[0].length))
+          .replace(/^(?:এ|তে|e|te|at|on|tar|টার|টায়|সময়)\b\s*/i, "").trim();
+        if (rem) {
+          return {
+            dueAt: target.getTime(),
+            label: target.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            taskCmd: rem
+          };
+        }
+      }
+
+      const rel = m.match(/(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes|মিনিট)\s*(?:por|pore|later|after|পর|পরে)?/i);
+      if (rel) {
+        const mins = Math.max(0.05, parseFloat(rel[1]));
+        const dueAt = Date.now() + mins * 60000;
+        const rem = (m.slice(0, rel.index) + " " + m.slice(rel.index + rel[0].length)).trim();
+        if (rem) {
+          return {
+            dueAt,
+            label: new Date(dueAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            taskCmd: rem
+          };
+        }
+      }
+      return null;
+    }
+
+    function hasTimeIndicator(msg) {
+      return /\b\d{1,2}:\d{2}\b|\b(am|pm)\b|\d+\s*(min|mins|minute|minutes|মিনিট)/i.test(msg);
+    }
+
+    function fastClientAction(msg, ignoreTime = false) {
+      if (!ignoreTime && hasTimeIndicator(msg)) return null;
+      const m = msg.toLowerCase().trim();
+      const wantsPlay = /(play|chalao|salao|on kro|on koro|shonao|চালাও|শোনাও|প্লে|অন কর)/i.test(m);
+      const hasSongWord = /(gan|gaan|song|music|video|গান|ভিডিও|মিউজিক)/i.test(m);
+      const wantsOpen = /(open|duko|dhuko|chalu|kholo|খোলো|ঢুকো|চালু|ওপেন|যান|যাও)/i.test(m) || wantsPlay;
+      if (!wantsOpen) return null;
+
+      if (m.includes("facebook") || m.includes("fb") || m.includes("ফেসবুক")) {
+        return { url: "https://www.facebook.com", label: "Facebook", reply: "✅ Facebook ওপেন করা হচ্ছে!" };
+      }
+      if (m.includes("instagram") || m.includes("ইনস্টাগ্রাম")) {
+        return { url: "https://www.instagram.com", label: "Instagram", reply: "✅ Instagram ওপেন করা হচ্ছে!" };
+      }
+      if (m.includes("google sheet") || m.includes("sheets") || m.includes("গুগল শিট")) {
+        return { url: "https://sheets.google.com", label: "Google Sheets", reply: "✅ Google Sheets ওপেন করা হচ্ছে!" };
+      }
+      if (m.includes("gmail") || m.includes("জিমেইল")) {
+        return { url: "https://mail.google.com", label: "Gmail", reply: "✅ Gmail ওপেন করা হচ্ছে!" };
+      }
+      if (m.includes("youtube") || m.includes("yodube") || m.includes("ইউটিউব") || (hasSongWord && wantsPlay)) {
+        const q = m.replace(/youtube|yodube|ইউটিউব|open|duko|dhuko|chalu|kholo|খোলো|ঢুকো|চালু|ওপেন|play|chalao|salao|on kro|on koro|shonao|চালাও|শোনাও|প্লে|অন কর|ek ta|ekta|একটা|একটি|e|এ|তে|tumi|amr|amar|আমার|duke|ঢুকে/gi, " ").replace(/\s+/g, " ").trim();
+        const searchQ = (!q || /^(gan|gaan|song|music|video|গান|ভিডিও)$/i.test(q)) ? "Bangla hit songs" : q;
+        const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQ)}`;
+        return { url, label: "YouTube", reply: `✅ YouTube-এ "${searchQ}" ওপেন করা হচ্ছে!` };
+      }
+      if (m.includes("whatsapp") || m.includes("হোয়াটসঅ্যাপ") || m.includes("হোয়াটসঅ্যাপ")) {
+        const mem = loadLocalMemoryObj();
+        let phone = "";
+        const numMatch = m.replace(/[\s\-+()]/g, "").match(/\d{10,15}/);
+        if (numMatch) {
+          phone = numMatch[0];
+        } else {
+          for (const [k, v] of Object.entries(mem)) {
+            if (m.includes(k.toLowerCase())) {
+              const d = String(v).replace(/[\s\-+()]/g, "").match(/\d{10,15}/);
+              if (d) { phone = d[0]; break; }
+            }
+          }
+        }
+        if (phone.startsWith("01") && phone.length === 11) phone = "88" + phone;
+        const url = phone ? `https://wa.me/${phone}` : "https://wa.me/";
+        return { url, label: "WhatsApp", reply: phone ? `✅ WhatsApp-এ ${phone} চ্যাট ওপেন হচ্ছে!` : "✅ WhatsApp ওপেন করা হচ্ছে!" };
+      }
+      return null;
     }
 
     async function sendChat() {
@@ -708,6 +1399,51 @@
       addBubble(msg || `[ছবি পাঠানো হয়েছে: ${attachedFile.name}]`, "user");
       promptInput.value = "";
 
+      if (msg.toLowerCase() === "/reset" && activeEngine === "serverless") {
+        directHistory = [];
+        addBubble("🔄 নতুন সেশন শুরু হয়েছে (Serverless Mode)।", "ai");
+        return;
+      }
+
+      if (activeEngine === "serverless" && !attachedFile) {
+        const sched = parseClientSchedule(msg);
+        if (sched) {
+          enqueueScheduledTask(sched.dueAt, sched.label, sched.taskCmd);
+          const reply = `✅ ঠিক ${sched.label}-এ "${sched.taskCmd}" কাজটি অটোমেটিক করে দেব!`;
+          addBubble(reply, "ai");
+          await speakText(reply);
+          return;
+        }
+        const fast = fastClientAction(msg);
+        if (fast) {
+          // Synchronous window.open inside click handler avoids mobile popup blockers
+          try { window.open(fast.url, "_blank", "noopener"); } catch (_) {}
+          addBubble(fast.reply, "ai", [fast.url]);
+          await speakText(fast.reply);
+          return;
+        }
+      }
+
+      faceMood = "busy";
+      document.getElementById("faceStatus").textContent = "⚡ PROCESSING...";
+
+      if (activeEngine === "serverless") {
+        const fileToSend = attachedFile;
+        if (attachedFile) clearImage();
+        try {
+          const out = await runServerlessGemini(msg || "এই ছবিটি বিশ্লেষণ করো", fileToSend, null);
+          const reply = typeof out === "string" ? out : out.reply;
+          const urls = typeof out === "string" ? [] : (out.urls || []);
+          addBubble(reply, "ai", urls);
+          await speakText(reply);
+        } catch (err) {
+          addBubble("⚠️ Gemini API এরর: " + err.message, "ai");
+          faceMood = "idle";
+          document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+        }
+        return;
+      }
+
       const fd = new FormData();
       fd.append("message", msg || "এই ছবিটি বিশ্লেষণ করো");
       fd.append("client_tts", "1");
@@ -716,18 +1452,18 @@
         clearImage();
       }
 
-      faceMood = "busy";
-      document.getElementById("faceStatus").textContent = "⚡ PROCESSING...";
-
       try {
-        const res = await fetch("/api/chat", { method: "POST", body: fd });
+        const res = await apiFetch("/api/chat", { method: "POST", body: fd });
         const data = await res.json();
         const reply = data.reply || "সম্পন্ন!";
         addBubble(reply, "ai");
         if (data.memory) renderMemory(data.memory);
+        if (data.bridge) updateBridgeBadge(data.bridge);
         await speakText(reply);
-      } catch (_) {
-        addBubble("⚠️ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।", "ai");
+      } catch (err) {
+        if (err.message !== "Unauthorized") {
+          addBubble("⚠️ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না। চাইলে ⚙️ Settings থেকে Serverless Direct Mode চালু করতে পারেন।", "ai");
+        }
         faceMood = "idle";
         document.getElementById("faceStatus").textContent = "● ONLINE & READY";
       }
@@ -736,10 +1472,50 @@
     function sendQuick(cmd) {
       promptInput.value = cmd;
       sendChat();
+      if (window.innerWidth <= 860) switchMobileTab("chat");
     }
 
-    loadMemory();
-    connectSSE();
+    async function initConnection() {
+      const modePref = getModePref();
+      serverOnline = false;
+
+      if (modePref !== "serverless") {
+        try {
+          const hRes = await fetch("/api/health");
+          if (hRes.ok) {
+            const health = await hRes.json();
+            if (health && health.ok) {
+              serverOnline = true;
+              activeEngine = "server";
+              updateBridgeBadge(health.bridge, false);
+              if (health.auth_required && !getAuthToken()) {
+                openSettingsModal();
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!serverOnline && modePref !== "server") {
+        activeEngine = "serverless";
+        updateBridgeBadge(null, true);
+        document.getElementById("voiceHudLink").style.display = "none";
+        addFeed("⚡ Serverless Direct Mode active (No backend server required).");
+        if (!getGeminiKey()) {
+          addBubble("💡 Serverless Mode চালু হয়েছে! শুরু করতে উপরের ⚙️ বাটনে ক্লিক করে আপনার Gemini API Key দিন।", "ai");
+        }
+      } else {
+        document.getElementById("voiceHudLink").style.display = "inline-block";
+      }
+
+      await loadMemory();
+      connectSSE();
+    }
+
+    setFaceStyle(faceStyle);
+    syncVoiceToggleBtn();
+    initConnection();
   </script>
 </body>
 </html>

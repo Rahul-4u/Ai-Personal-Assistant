@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: jarvis-personal-ai
+    env: docker
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JARVIS_ACCESS_TOKEN
+        generateValue: true
+      - key: ENABLE_LOCAL_FALLBACK
+        value: "false"

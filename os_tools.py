@@ -307,13 +307,20 @@ def control_volume(action: str, steps: int = 5) -> str:
 
 def take_pc_screenshot(filename: str = "") -> str:
     """পুরো পিসির বর্তমান স্ক্রিনের স্ক্রিনশট নিয়ে screenshots ফোল্ডারে সেভ করে।"""
+    import base64
     os.makedirs("screenshots", exist_ok=True)
     name = filename.strip() or f"screen_{int(time.time())}.png"
     if not name.endswith(".png"):
         name += ".png"
     path = os.path.abspath(os.path.join("screenshots", name))
     pyautogui.screenshot(path)
-    emit_event("success", f"📸 স্ক্রিনশট সেভ হয়েছে: {path}")
+    shot_b64 = None
+    try:
+        with open(path, "rb") as f:
+            shot_b64 = base64.b64encode(f.read()).decode("utf-8")
+    except Exception:
+        pass
+    emit_event("success", f"📸 স্ক্রিনশট সেভ হয়েছে: {path}", shot_b64)
     return f"✅ স্ক্রিনশট সেভ হয়েছে: {path}"
 
 
@@ -333,7 +340,7 @@ def set_voice_reminder(minutes: float, reminder_text: str) -> str:
 
 
 def pc_quick_action(action: str) -> str:
-    """পিসির কুইক কন্ট্রোল: 'lock' (স্ক্রিন লক), 'desktop' (সব উইন্ডো মিনিমাইজ), 'sleep' (স্লিপ মোড)।"""
+    """পিসির কুইক কন্ট্রোল: 'lock' (স্ক্রিন লক), 'desktop' (সব উইন্ডো মিনিমাইজ), 'sleep' (স্লিপ মোড), 'shutdown' (পিসি বন্ধ), 'restart' (রিস্টার্ট)।"""
     act = action.strip().lower()
     emit_event("tool", f"⚙️ সিস্টেম অ্যাকশন: {act}")
     if act == "lock":
@@ -345,4 +352,10 @@ def pc_quick_action(action: str) -> str:
     elif act == "sleep":
         subprocess.run("rundll32.exe powrprof.dll,SetSuspendState 0,1,0", shell=True)
         return "✅ পিসি স্লিপ মোডে যাচ্ছে।"
-    return "⚠️ সাপোর্টেড অ্যাকশন: lock, desktop, sleep।"
+    elif act == "shutdown":
+        subprocess.Popen("shutdown /s /t 5", shell=True)
+        return "✅ ৫ সেকেন্ডের মধ্যে পিসি বন্ধ (Shutdown) হচ্ছে।"
+    elif act == "restart":
+        subprocess.Popen("shutdown /r /t 5", shell=True)
+        return "✅ ৫ সেকেন্ডের মধ্যে পিসি রিস্টার্ট হচ্ছে।"
+    return "⚠️ সাপোর্টেড অ্যাকশন: lock, desktop, sleep, shutdown, restart।"

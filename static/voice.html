@@ -2,7 +2,13 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#00f0ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <title>JARVIS // Tactical OS HUD</title>
   <style>
     :root {
@@ -493,6 +499,7 @@
         <span>JARVIS // TACTICAL OS</span>
       </div>
       <div class="top-actions">
+        <a href="/" class="hud-btn" style="text-decoration:none;">🏠 WORKSPACE</a>
         <button class="hud-btn active" id="genderBtn" onclick="toggleVoiceGender()">♀️ FEMALE VOICE</button>
         <button class="hud-btn" onclick="testSoundNow()">🔊 TEST SOUND</button>
         <button class="hud-btn" onclick="openInspector('memory')">🧠 MEMORY</button>
@@ -792,9 +799,14 @@
         .replace(/\n/g, "<br>");
     }
 
+    function getAuthHeaders() {
+      const tok = localStorage.getItem("jarvis_access_token") || "";
+      return tok ? { Authorization: `Bearer ${tok}` } : {};
+    }
+
     async function loadMemory() {
       try {
-        const res = await fetch("/api/memory");
+        const res = await fetch("/api/memory", { headers: getAuthHeaders() });
         savedMemoryCache = await res.json();
         const keys = Object.keys(savedMemoryCache);
         document.getElementById("townMemPreview").textContent =
@@ -803,7 +815,8 @@
     }
 
     function connectSSE() {
-      const es = new EventSource("/api/events");
+      const tok = localStorage.getItem("jarvis_access_token") || "";
+      const es = new EventSource(tok ? `/api/events?token=${encodeURIComponent(tok)}` : "/api/events");
       es.onmessage = (ev) => {
         try {
           const d = JSON.parse(ev.data);
@@ -921,7 +934,7 @@
         const fd = new FormData();
         fd.append("text", text);
         fd.append("gender", voiceGender);
-        const res = await fetch("/api/tts", { method: "POST", body: fd });
+        const res = await fetch("/api/tts", { method: "POST", body: fd, headers: getAuthHeaders() });
         if (!res.ok) throw new Error("TTS response not ok");
         const blob = await res.blob();
         if (!blob || blob.size < 300) throw new Error("Empty MP3");
@@ -1070,7 +1083,7 @@
         const fd = new FormData();
         fd.append("message", cleanMsg);
         fd.append("client_tts", "1");
-        const res = await fetch("/api/chat", { method: "POST", body: fd });
+        const res = await fetch("/api/chat", { method: "POST", body: fd, headers: getAuthHeaders() });
         const data = await res.json();
         replyText = data.reply || "সম্পন্ন!";
         if (data.memory) {
@@ -1137,6 +1150,9 @@
       }
     }
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     syncGenderUI();
     loadMemory();
     connectSSE();

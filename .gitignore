@@ -4,3 +4,5 @@ __pycache__/
 browser_profile/
 memory.json
 .vercel
+build/
+*.spec

@@ -1,0 +1,41 @@
+{
+  "name": "JARVIS // Personal AI Agent",
+  "short_name": "Jarvis AI",
+  "description": "Dynamic Personal AI Agent with Voice HUD, Cross-Device Control & Live Workspace.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040911",
+  "theme_color": "#00f0ff",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Full Voice HUD",
+      "short_name": "Voice HUD",
+      "description": "Launch Jarvis Tactical Voice Interface",
+      "url": "voice.html",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
