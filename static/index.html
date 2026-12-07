@@ -3,371 +3,743 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro Dev & CMS AI Agent — Live Workspace</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>JARVIS // Agency Dev Tactical HUD</title>
+  <style>
+    :root {
+      --bg: #040911;
+      --panel: rgba(7, 17, 29, 0.94);
+      --cyan: #00f0ff;
+      --green: #10f981;
+      --orange: #ff9f1c;
+      --purple: #c084fc;
+      --red: #ff2a55;
+      --text: #e2f1ff;
+      --muted: #7a94b0;
+      --border: rgba(0, 240, 255, 0.25);
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Consolas', sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(0, 240, 255, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(16, 249, 129, 0.05), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      padding: 10px;
+    }
+
+    .shell {
+      max-width: 1720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: calc(100vh - 20px);
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+      padding: 8px 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      font-size: 15px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.4px;
+    }
+
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .top-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(11, 26, 44, 0.92);
+      color: var(--text);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.15s;
+    }
+
+    .hud-btn:hover, .hud-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 12px rgba(16, 249, 129, 0.2);
+    }
+
+    /* Main 3-Column Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 270px 1fr 370px;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 1280px) {
+      .grid-3 { grid-template-columns: 250px 1fr; }
+      .right-panel { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 860px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.14);
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+
+    /* Left Panel */
+    .quick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quick-btn {
+      width: 100%;
+      text-align: left;
+      background: rgba(11, 24, 40, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .quick-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .memory-box {
+      flex: 1;
+      background: rgba(4, 11, 20, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-y: auto;
+      max-height: 360px;
+    }
+
+    .mem-key { color: var(--green); font-weight: 700; }
+    .mem-val { color: #cbd5e1; word-break: break-word; }
+
+    /* Center Face + Command Center */
+    .face-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: radial-gradient(circle at 30% 50%, rgba(0, 240, 255, 0.14), rgba(5, 13, 24, 0.95) 70%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .face-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#faceCanvas {
+      width: 110px;
+      height: 92px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: #030912;
+      cursor: pointer;
+    }
+
+    .face-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .face-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.8px;
+    }
+
+    .face-sub {
+      font-size: 11.5px;
+      color: var(--green);
+    }
+
+    .face-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chat-box {
+      flex: 1;
+      min-height: 300px;
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px;
+      background: rgba(4, 11, 20, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.16);
+      border-radius: 8px;
+    }
+
+    .bubble {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 92%;
+      white-space: pre-wrap;
+    }
+
+    .bubble.ai {
+      background: rgba(10, 25, 42, 0.92);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      align-self: flex-start;
+    }
+
+    .bubble.user {
+      background: rgba(24, 44, 72, 0.92);
+      border: 1px solid rgba(16, 249, 129, 0.3);
+      align-self: flex-end;
+    }
+
+    .img-preview-strip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(10, 24, 40, 0.95);
+      border: 1px solid var(--cyan);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .img-preview-strip img {
+      height: 44px;
+      border-radius: 4px;
+    }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    textarea#promptInput {
+      flex: 1;
+      min-height: 54px;
+      max-height: 140px;
+      background: #061220;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea#promptInput:focus { border-color: var(--green); }
+
+    /* Right Workspace Panel */
+    .browser-frame {
+      background: #030811;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 8px;
+      min-height: 190px;
+      max-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .browser-frame img {
+      max-width: 100%;
+      max-height: 230px;
+      border-radius: 6px;
+    }
+
+    .feed-box {
+      flex: 1;
+      background: #040c17;
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: 8px;
+      padding: 9px;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-y: auto;
+      max-height: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feed-line {
+      padding: 5px 8px;
+      border-left: 2px solid var(--cyan);
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 0 5px 5px 0;
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 h-screen flex overflow-hidden font-sans">
+<body ondragover="event.preventDefault()" ondrop="handleDrop(event)">
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot-live"></span>
+        <span>JARVIS // AGENCY DEV AGENT</span>
+        <span class="brand-sub">Antigravity-Style Live Workspace</span>
+      </div>
+      <div class="top-btns">
+        <a href="/voice" class="hud-btn active">🎙️ FULL VOICE HUD</a>
+        <button class="hud-btn" id="voiceToggleBtn" onclick="toggleVoiceReply()">🔊 VOICE REPLY: ON</button>
+        <button class="hud-btn" onclick="sendQuick('/reset')">🔄 RESET</button>
+      </div>
+    </div>
 
-  <!-- বাম সাইডবার -->
-  <aside class="w-64 bg-slate-900 border-r border-slate-800 p-4 flex flex-col justify-between hidden lg:flex">
-    <div>
-      <h1 class="text-lg font-bold text-cyan-400">⚡ Agency Dev Agent</h1>
-      <p class="text-xs text-slate-400 mt-1">Antigravity-Style Live Workspace</p>
+    <div class="grid-3">
+      <!-- LEFT -->
+      <div class="panel">
+        <div>
+          <div class="section-title">QUICK ACTIONS</div>
+          <div class="quick-list">
+            <button class="quick-btn" onclick="sendQuick('আমার প্রজেক্টের ফাইল স্ট্রাকচার স্ক্যান করো')">📁 প্রজেক্ট স্ক্যান</button>
+            <button class="quick-btn" onclick="sendQuick('একটি আধুনিক ল্যান্ডিং পেজের ডিজাইন তৈরি করো')">🚀 নতুন সাইট তৈরি</button>
+            <button class="quick-btn" onclick="sendQuick('Elementor-এর জন্য একটি সুন্দর হিরো সেকশন JSON টেমপ্লেট তৈরি করো')">🎨 Elementor / WP অটোমেশন</button>
+            <button class="quick-btn" onclick="sendQuick('একটি স্ক্রিনশট নাও')">📸 স্ক্রিনশট নাও</button>
+          </div>
+        </div>
 
-      <div class="mt-5">
-        <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Quick Actions</h2>
-        <div class="space-y-2">
-          <button type="button" onclick="fillPrompt('/wp https://yoursite.com/wp-admin/ ')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🖱️ Elementor / WP অটোমেশন</button>
-          <button type="button" onclick="fillPrompt('এই রেফারেন্স ডিজাইন দেখে একটি নতুন মডার্ন ওয়েবসাইট বানাও: ')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🚀 নতুন সাইট তৈরি</button>
-          <button type="button" onclick="fillPrompt('ক্লায়েন্টের এই সাইটের এরর ও ডিজাইন চেক করো: https://')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🐛 ক্লায়েন্ট সাইট ডিবাগ</button>
-          <button type="button" onclick="fillPrompt('এই প্রজেক্টের ফোল্ডার স্ট্রাকচার স্ক্যান করে দেখাও')" class="w-full text-left text-xs bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">🗂️ প্রজেক্ট স্ক্যান</button>
+        <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+          <div class="section-title">🧠 SAVED MEMORY</div>
+          <div class="memory-box" id="memoryBox">লোড হচ্ছে...</div>
         </div>
       </div>
 
-      <div class="mt-5">
-        <h2 class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">🧠 Saved Memory</h2>
-        <div id="memoryBox" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1 max-h-52 overflow-y-auto">
-          লোড হচ্ছে...
+      <!-- CENTER -->
+      <div class="panel">
+        <div class="face-strip">
+          <div class="face-wrap">
+            <canvas id="faceCanvas" width="140" height="115" onclick="speakSampleFace()" title="ক্লিক করলে ফেস অ্যানিমেশন ও ভয়েস টেস্ট হবে"></canvas>
+            <div class="face-meta">
+              <div class="face-label" id="faceTitle">JARVIS HOLO-FACE // FEMALE</div>
+              <div class="face-sub" id="faceStatus">● ONLINE & READY</div>
+            </div>
+          </div>
+
+          <div class="face-controls">
+            <button class="hud-btn active" id="btnFaceFemale" onclick="setFaceStyle('female')">♀️ FEMALE FACE</button>
+            <button class="hud-btn" id="btnFaceMale" onclick="setFaceStyle('male')">♂️ MALE FACE</button>
+            <button class="hud-btn" id="btnFaceOrb" onclick="setFaceStyle('orb')">⚛️ ORB</button>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-bottom:0;">🤖 কমান্ড সেন্টার</div>
+        <div class="chat-box" id="chatBox">
+          <div class="bubble ai">হ্যালো! ছবি দিতে 📎 বাটনে ক্লিক করুন, Ctrl + V চাপুন, অথবা ছবি টেনে এনে এখানে ছাড়ুন। কথা বলতে 🎙️ বাটনে ক্লিক করুন।</div>
+        </div>
+
+        <div class="img-preview-strip" id="imgStrip">
+          <img id="imgThumb" src="" alt="preview" />
+          <span id="imgName">image.png</span>
+          <button class="hud-btn" onclick="clearImage()">✕ বাদ দিন</button>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)" />
+
+        <div class="composer">
+          <button class="hud-btn" onclick="document.getElementById('fileInput').click()" title="ছবি যুক্ত করুন">📎</button>
+          <button class="hud-btn" id="micRecordBtn" onclick="toggleMicDictation()" title="কথা বলুন">🎙️</button>
+          <textarea
+            id="promptInput"
+            placeholder="কমান্ড লিখুন বা ছবি পেস্ট করুন (Enter দিলে পাঠানো হবে)..."
+            onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendChat(); }"
+            onpaste="handlePaste(event)"
+          ></textarea>
+          <button class="hud-btn active" onclick="sendChat()">পাঠান</button>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="panel right-panel">
+        <div>
+          <div class="section-title">🖥️ Live Browser View</div>
+          <div class="browser-frame" id="browserFrame">
+            ব্রাউজার চালু হলে এখানে লাইভ দেখা যাবে
+          </div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="section-title" style="flex:1;">⚡ Live Activity Feed</div>
+            <button class="hud-btn" style="padding:2px 8px; font-size:11px;" onclick="document.getElementById('feedBox').innerHTML=''">Clear</button>
+          </div>
+          <div class="feed-box" id="feedBox">
+            <div class="feed-line">কাজের জন্য অপেক্ষা করছে...</div>
+          </div>
         </div>
       </div>
     </div>
-    <div class="text-xs text-slate-500">Live Stream: <span id="streamStatus" class="text-emerald-400">● Connected</span></div>
-  </aside>
-
-  <!-- মাঝখানের চ্যাট প্যানেল -->
-  <main id="dropZone" class="flex-1 flex flex-col h-full min-w-0 relative">
-    <header class="bg-slate-900/80 border-b border-slate-800 px-5 py-3 flex items-center justify-between">
-      <div class="font-semibold text-sm text-slate-200">🤖 কমান্ড সেন্টার</div>
-      <span class="text-xs bg-cyan-500/10 text-cyan-400 px-3 py-1 rounded-full border border-cyan-500/20">Drag/Paste Image + Voice + Live</span>
-    </header>
-
-    <div id="chatBox" class="flex-1 overflow-y-auto p-5 space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm text-slate-200">
-        হ্যালো! ছবি দিতে <b>📎 বাটনে ক্লিক</b> করুন, <b>Ctrl + V</b> চাপুন, অথবা সরাসরি ছবি <b>টেনে এনে এখানে ছাড়ুন</b>। কথা বলতে <b>🎤 বাটনে ক্লিক</b> করুন।
-      </div>
-    </div>
-
-    <form id="chatForm" class="p-4 bg-slate-900 border-t border-slate-800 space-y-2">
-      <!-- স্ট্যাটাস বা এরর মেসেজ -->
-      <div id="statusAlert" class="hidden text-xs px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300"></div>
-
-      <!-- ছবি প্রিভিউ বার -->
-      <div id="filePreview" class="hidden text-xs text-cyan-400 flex items-center gap-3 bg-slate-950 p-2 rounded-lg border border-slate-800 w-fit">
-        <img id="thumbImg" class="w-10 h-10 object-cover rounded border border-slate-700 hidden" />
-        <span id="fileName"></span>
-        <button type="button" onclick="clearFile()" class="text-red-400 hover:underline font-semibold">✕ বাদ দিন</button>
-      </div>
-
-      <div class="flex gap-2 items-center">
-        <!-- ছবি সিলেক্ট বাটন -->
-        <input type="file" id="imageInput" accept="image/*" class="hidden" />
-        <button type="button" id="attachBtn" onclick="document.getElementById('imageInput').click()"
-          class="bg-slate-800 hover:bg-slate-700 px-3 py-3 rounded-xl text-sm transition" title="ছবি সিলেক্ট করুন">
-          📎
-        </button>
-
-        <!-- ভয়েস ভাষা + মাইক্রোফোন -->
-        <select id="voiceLang" class="bg-slate-800 text-xs text-slate-200 px-2 py-3 rounded-xl border border-slate-700 focus:outline-none">
-          <option value="bn-BD">BN</option>
-          <option value="en-US">EN</option>
-        </select>
-        <button type="button" id="voiceBtn" onclick="toggleVoice()" title="কথা বলে নির্দেশ দিন"
-          class="bg-slate-800 hover:bg-slate-700 px-3 py-3 rounded-xl text-sm transition">
-          🎤
-        </button>
-
-        <!-- টেক্সট ইনপুট -->
-        <input id="msgInput" type="text" placeholder="নির্দেশ লিখুন, বলুন বা ছবি পেস্ট (Ctrl+V) করুন..." autocomplete="off"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-cyan-500" />
-
-        <button type="submit" id="sendBtn"
-          class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-3 rounded-xl text-sm transition">
-          পাঠান
-        </button>
-      </div>
-    </form>
-  </main>
-
-  <!-- ডান পাশের Live Workspace -->
-  <section class="w-96 bg-slate-900 border-l border-slate-800 flex flex-col h-full hidden md:flex">
-    <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-      <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">📡 Live Agent Workspace</span>
-      <button type="button" onclick="clearLogs()" class="text-xs text-slate-400 hover:text-white">Clear</button>
-    </div>
-
-    <div class="p-3 border-b border-slate-800 bg-slate-950">
-      <div class="text-[11px] text-slate-400 mb-2">🖥️ Live Browser View</div>
-      <div id="screenContainer" class="w-full h-48 bg-slate-900 border border-slate-800 rounded-lg flex items-center justify-center overflow-hidden">
-        <span id="screenPlaceholder" class="text-xs text-slate-500">ব্রাউজার চালু হলে এখানে লাইভ দেখা যাবে</span>
-        <img id="liveScreen" class="hidden w-full h-full object-contain" />
-      </div>
-    </div>
-
-    <div class="flex-1 flex flex-col min-h-0 p-3">
-      <div class="text-[11px] text-slate-400 mb-2">⚡ Live Activity Feed</div>
-      <div id="liveLogs" class="flex-1 overflow-y-auto space-y-2 text-xs font-mono">
-        <div class="text-slate-500">কাজের জন্য অপেক্ষা করছে...</div>
-      </div>
-    </div>
-  </section>
+  </div>
 
   <script>
     const chatBox = document.getElementById("chatBox");
-    const chatForm = document.getElementById("chatForm");
-    const msgInput = document.getElementById("msgInput");
-    const imageInput = document.getElementById("imageInput");
-    const filePreview = document.getElementById("filePreview");
-    const fileName = document.getElementById("fileName");
-    const thumbImg = document.getElementById("thumbImg");
-    const statusAlert = document.getElementById("statusAlert");
-    const sendBtn = document.getElementById("sendBtn");
-    const voiceBtn = document.getElementById("voiceBtn");
-    const voiceLang = document.getElementById("voiceLang");
+    const feedBox = document.getElementById("feedBox");
     const memoryBox = document.getElementById("memoryBox");
-    const liveLogs = document.getElementById("liveLogs");
-    const liveScreen = document.getElementById("liveScreen");
-    const screenPlaceholder = document.getElementById("screenPlaceholder");
-    const dropZone = document.getElementById("dropZone");
+    const browserFrame = document.getElementById("browserFrame");
+    const promptInput = document.getElementById("promptInput");
+    const imgStrip = document.getElementById("imgStrip");
+    const imgThumb = document.getElementById("imgThumb");
+    const imgName = document.getElementById("imgName");
 
-    let selectedFile = null;
+    let attachedFile = null;
+    let voiceReplyEnabled = true;
+    let faceStyle = "female"; // "female" | "male" | "orb"
+    let faceMood = "idle"; // "idle" | "busy" | "speaking"
+    let currentAudio = null;
 
-    function showAlert(msg) {
-      statusAlert.textContent = msg;
-      statusAlert.classList.remove("hidden");
-      setTimeout(() => statusAlert.classList.add("hidden"), 6000);
-    }
+    /* --- Holographic Face Canvas --- */
+    const fCanvas = document.getElementById("faceCanvas");
+    const fCtx = fCanvas.getContext("2d");
+    let t = 0;
 
-    // --- ১. ছবি সিলেক্ট, Paste ও Drag-Drop ---
-    function setImageFile(file) {
-      if (!file || !file.type.startsWith("image/")) {
-        showAlert("⚠️ শুধু ইমেজ ফাইল (PNG, JPG, WebP) সাপোর্ট করে।");
-        return;
-      }
-      selectedFile = file;
-      fileName.textContent = file.name || "pasted-image.png";
-      filePreview.classList.remove("hidden");
+    function drawFace() {
+      t += 0.045;
+      fCtx.clearRect(0, 0, fCanvas.width, fCanvas.height);
+      const cx = fCanvas.width / 2;
+      const cy = fCanvas.height / 2 + 4;
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        thumbImg.src = e.target.result;
-        thumbImg.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
-    }
+      let mainColor = faceStyle === "female" ? "#00f0ff" : "#10f981";
+      if (faceMood === "busy") mainColor = "#ff9f1c";
+      if (faceMood === "speaking") mainColor = "#c084fc";
 
-    imageInput.addEventListener("change", () => {
-      if (imageInput.files && imageInput.files.length > 0) {
-        setImageFile(imageInput.files[0]);
-      }
-    });
+      fCtx.save();
+      fCtx.translate(cx, cy);
+      fCtx.strokeStyle = mainColor;
+      fCtx.fillStyle = mainColor;
 
-    // Ctrl + V (স্ক্রিনশট + কপি করা ফাইল দুটোই)
-    document.addEventListener("paste", (e) => {
-      const cd = e.clipboardData || window.clipboardData;
-      if (!cd) return;
-
-      if (cd.files && cd.files.length > 0) {
-        const file = cd.files[0];
-        if (file.type.startsWith("image/")) {
-          e.preventDefault();
-          setImageFile(file);
-          return;
+      if (faceStyle === "orb") {
+        for (let i = 0; i < 3; i++) {
+          fCtx.save();
+          fCtx.rotate(t * (i % 2 === 0 ? 0.8 : -0.7) + i);
+          fCtx.lineWidth = 1.6;
+          fCtx.beginPath();
+          fCtx.ellipse(0, 0, 44 - i * 6, 17 + i * 4, 0, 0, Math.PI * 2);
+          fCtx.stroke();
+          fCtx.restore();
         }
-      }
-
-      if (cd.items) {
-        for (const item of cd.items) {
-          if (item.type.startsWith("image/")) {
-            e.preventDefault();
-            const blob = item.getAsFile();
-            if (blob) {
-              const ext = item.type.split("/")[1] || "png";
-              setImageFile(new File([blob], `pasted_${Date.now()}.${ext}`, { type: item.type }));
-            }
-            return;
-          }
-        }
-      }
-    });
-
-    // Drag & Drop ছবি
-    dropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropZone.classList.add("ring-2", "ring-cyan-500", "ring-inset");
-    });
-    dropZone.addEventListener("dragleave", () => {
-      dropZone.classList.remove("ring-2", "ring-cyan-500", "ring-inset");
-    });
-    dropZone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropZone.classList.remove("ring-2", "ring-cyan-500", "ring-inset");
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        setImageFile(e.dataTransfer.files[0]);
-      }
-    });
-
-    function clearFile() {
-      selectedFile = null;
-      imageInput.value = "";
-      thumbImg.src = "";
-      thumbImg.classList.add("hidden");
-      filePreview.classList.add("hidden");
-    }
-
-    // --- ২. ভয়েস ইনপুট (এরর মেসেজসহ) ---
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = true;
-
-      recognition.onstart = () => {
-        isListening = true;
-        voiceBtn.textContent = "🔴";
-        voiceBtn.classList.add("bg-rose-600", "animate-pulse");
-        voiceBtn.classList.remove("bg-slate-800");
-        msgInput.placeholder = "শুনছি... এখন কথা বলুন";
-      };
-
-      recognition.onresult = (event) => {
-        let transcript = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        msgInput.value = transcript;
-      };
-
-      recognition.onerror = (event) => {
-        let msg = `⚠️ ভয়েস এরর: ${event.error}`;
-        if (event.error === "not-allowed") msg = "⚠️ মাইক্রোফোন পারমিশন ব্লক করা আছে। অ্যাড্রেস বারের লক আইকন থেকে Allow দিন।";
-        if (event.error === "network") msg = "⚠️ ভয়েস নেটওয়ার্ক এরর: দয়া করে Google Chrome বা Edge-এ http://localhost:8000 ব্যবহার করুন (Brave-এ কাজ করে না)।";
-        if (event.error === "no-speech") msg = "⚠️ কোনো কথা শোনা যায়নি, আবার চেষ্টা করুন।";
-        showAlert(msg);
-        stopVoiceUI();
-      };
-
-      recognition.onend = () => stopVoiceUI();
-    }
-
-    function stopVoiceUI() {
-      isListening = false;
-      voiceBtn.textContent = "🎤";
-      voiceBtn.classList.remove("bg-rose-600", "animate-pulse");
-      voiceBtn.classList.add("bg-slate-800");
-      msgInput.placeholder = "নির্দেশ লিখুন, বলুন বা ছবি পেস্ট (Ctrl+V) করুন...";
-    }
-
-    function toggleVoice() {
-      if (!recognition) {
-        showAlert("⚠️ এই ব্রাউজারে ভয়েস সাপোর্ট নেই। Google Chrome বা Microsoft Edge-এ http://localhost:8000 ওপেন করুন।");
-        return;
-      }
-      if (isListening) {
-        recognition.stop();
+        fCtx.beginPath();
+        fCtx.arc(0, 0, 14 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
+        fCtx.fill();
       } else {
-        try {
-          recognition.lang = voiceLang.value;
-          recognition.start();
-        } catch (err) {
-          showAlert("⚠️ ভয়েস চালু করতে সমস্যা: " + err.message);
+        // Head contour
+        fCtx.lineWidth = 2;
+        fCtx.beginPath();
+        if (faceStyle === "female") {
+          fCtx.moveTo(0, -34);
+          fCtx.bezierCurveTo(22, -34, 24, -4, 0, 22);
+          fCtx.bezierCurveTo(-24, -4, -22, -34, 0, -34);
+        } else {
+          fCtx.roundRect(-20, -32, 40, 48, 14);
+        }
+        fCtx.stroke();
+
+        // Eyes
+        const blink = Math.sin(t * 1.4) > 0.96 ? 1 : 3.2;
+        fCtx.beginPath();
+        fCtx.ellipse(-8, -10, 4, blink, 0, 0, Math.PI * 2);
+        fCtx.ellipse(8, -10, 4, blink, 0, 0, Math.PI * 2);
+        fCtx.fill();
+
+        // Mouth / voice wave
+        fCtx.beginPath();
+        if (faceMood === "speaking") {
+          const openH = 3 + Math.abs(Math.sin(t * 8)) * 7;
+          fCtx.ellipse(0, 7, 7, openH, 0, 0, Math.PI * 2);
+          fCtx.stroke();
+        } else {
+          fCtx.moveTo(-7, 7);
+          fCtx.quadraticCurveTo(0, 11, 7, 7);
+          fCtx.stroke();
+        }
+
+        // Shoulder line
+        fCtx.beginPath();
+        fCtx.moveTo(-34, 42);
+        fCtx.quadraticCurveTo(0, 24, 34, 42);
+        fCtx.stroke();
+      }
+
+      fCtx.restore();
+      requestAnimationFrame(drawFace);
+    }
+    drawFace();
+
+    function setFaceStyle(style) {
+      faceStyle = style;
+      document.getElementById("btnFaceFemale").classList.toggle("active", style === "female");
+      document.getElementById("btnFaceMale").classList.toggle("active", style === "male");
+      document.getElementById("btnFaceOrb").classList.toggle("active", style === "orb");
+      document.getElementById("faceTitle").textContent = `JARVIS HOLO-FACE // ${style.toUpperCase()}`;
+    }
+
+    function toggleVoiceReply() {
+      voiceReplyEnabled = !voiceReplyEnabled;
+      const btn = document.getElementById("voiceToggleBtn");
+      btn.textContent = voiceReplyEnabled ? "🔊 VOICE REPLY: ON" : "🔇 VOICE REPLY: OFF";
+      btn.classList.toggle("active", voiceReplyEnabled);
+    }
+
+    async function speakText(text) {
+      if (!voiceReplyEnabled || !text) return;
+      faceMood = "speaking";
+      document.getElementById("faceStatus").textContent = "🔊 SPEAKING...";
+      try {
+        const fd = new FormData();
+        fd.append("text", text);
+        fd.append("gender", faceStyle === "male" ? "male" : "female");
+        const res = await fetch("/api/tts", { method: "POST", body: fd });
+        const blob = await res.blob();
+        if (blob && blob.size > 300) {
+          const url = URL.createObjectURL(blob);
+          await new Promise((resolve) => {
+            if (currentAudio) { try { currentAudio.pause(); } catch (_) {} }
+            currentAudio = new Audio(url);
+            currentAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+            currentAudio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+            currentAudio.play().catch(() => resolve());
+          });
+        }
+      } catch (_) {}
+      faceMood = "idle";
+      document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+    }
+
+    function speakSampleFace() {
+      speakText(faceStyle === "male" ? "হ্যালো, আমি জারভিস। প্রস্তুত আছি।" : "হ্যালো, আমি জারভিস। কীভাবে সাহায্য করতে পারি?");
+    }
+
+    /* --- Image Attachment --- */
+    function attachImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      attachedFile = file;
+      imgThumb.src = URL.createObjectURL(file);
+      imgName.textContent = file.name || "pasted_image.png";
+      imgStrip.style.display = "flex";
+    }
+
+    function clearImage() {
+      attachedFile = null;
+      document.getElementById("fileInput").value = "";
+      imgStrip.style.display = "none";
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) attachImageFile(e.target.files[0]);
+    }
+
+    function handlePaste(e) {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          attachImageFile(item.getAsFile());
+          break;
         }
       }
     }
 
-    // --- ৩. Live SSE কানেকশন ---
-    const evtSource = new EventSource("/api/events");
-    evtSource.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      const time = new Date().toLocaleTimeString();
+    function handleDrop(e) {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) attachImageFile(file);
+    }
 
-      const item = document.createElement("div");
-      let colorClass = "text-slate-300 border-slate-700";
-      if (data.type === "tool") colorClass = "text-amber-300 border-amber-500/40";
-      if (data.type === "browser") colorClass = "text-cyan-300 border-cyan-500/40";
-      if (data.type === "success" || data.type === "done") colorClass = "text-emerald-400 border-emerald-500/40";
-
-      item.className = `p-2 rounded bg-slate-950 border-l-2 ${colorClass}`;
-      item.innerHTML = `<span class="text-slate-500">[${time}]</span> ${data.message}`;
-      liveLogs.appendChild(item);
-      liveLogs.scrollTop = liveLogs.scrollHeight;
-
-      if (data.image) {
-        liveScreen.src = "data:image/jpeg;base64," + data.image;
-        liveScreen.classList.remove("hidden");
-        screenPlaceholder.classList.add("hidden");
-      }
-    };
-
-    function clearLogs() { liveLogs.innerHTML = ""; }
-    function fillPrompt(text) { msgInput.value = text; msgInput.focus(); }
-
-    function renderMemory(mem) {
-      const entries = Object.entries(mem || {});
-      if (!entries.length) {
-        memoryBox.innerHTML = '<span class="text-slate-500">এখনো কোনো মেমোরি নেই।</span>';
+    /* --- Mic Dictation --- */
+    function toggleMicDictation() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        addFeed("⚠️ এই ব্রাউজারে মাইক্রোফোন সাপোর্ট নেই।");
         return;
       }
-      memoryBox.innerHTML = entries.map(([k, v]) => `<div><span class="text-cyan-400">${k}:</span> ${v}</div>`).join("");
+      const rec = new SR();
+      rec.lang = "bn-BD";
+      document.getElementById("faceStatus").textContent = "🎙️ LISTENING...";
+      rec.onresult = (ev) => {
+        const txt = ev.results[0][0].transcript;
+        promptInput.value = txt;
+        sendChat();
+      };
+      rec.onend = () => {
+        if (faceMood !== "speaking") document.getElementById("faceStatus").textContent = "● ONLINE & READY";
+      };
+      rec.start();
     }
 
-    async function loadMemory() {
-      const res = await fetch("/api/memory");
-      renderMemory(await res.json());
-    }
-
-    function addMessage(text, isUser, imgUrl = null) {
+    /* --- Chat & Memory & SSE --- */
+    function addBubble(text, who = "ai") {
       const div = document.createElement("div");
-      div.className = isUser
-        ? "bg-cyan-600 text-white rounded-2xl p-4 max-w-xl ml-auto text-sm whitespace-pre-wrap space-y-2"
-        : "bg-slate-900 border border-slate-800 rounded-2xl p-4 max-w-2xl text-sm text-slate-200 whitespace-pre-wrap overflow-x-auto";
-      if (imgUrl) {
-        const img = document.createElement("img");
-        img.src = imgUrl;
-        img.className = "max-h-48 rounded-lg border border-white/20";
-        div.appendChild(img);
-      }
-      const p = document.createElement("div");
-      p.textContent = text;
-      div.appendChild(p);
+      div.className = `bubble ${who}`;
+      div.textContent = text;
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    chatForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = msgInput.value.trim();
-      if (!text && !selectedFile) return;
+    function addFeed(htmlMsg) {
+      const line = document.createElement("div");
+      line.className = "feed-line";
+      line.innerHTML = htmlMsg;
+      feedBox.appendChild(line);
+      feedBox.scrollTop = feedBox.scrollHeight;
+    }
 
-      const sendText = text || "এই ছবিটি বিশ্লেষণ করো";
-      const previewUrl = selectedFile ? URL.createObjectURL(selectedFile) : null;
-      addMessage(sendText, true, previewUrl);
+    function renderMemory(memObj) {
+      const entries = Object.entries(memObj || {});
+      if (!entries.length) {
+        memoryBox.innerHTML = "<span style='color:#7a94b0;'>কোনো মেমোরি সেভ করা নেই।</span>";
+        return;
+      }
+      memoryBox.innerHTML = entries
+        .map(([k, v]) => `<div style="margin-bottom:6px;"><span class="mem-key">${escapeHtml(k)}:</span> <span class="mem-val">${escapeHtml(String(v))}</span></div>`)
+        .join("");
+    }
 
-      const formData = new FormData();
-      formData.append("message", sendText);
-      if (selectedFile) formData.append("image", selectedFile);
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
 
-      msgInput.value = "";
-      clearFile();
-      sendBtn.disabled = true;
-      sendBtn.textContent = "চলছে...";
+    async function loadMemory() {
+      try {
+        const res = await fetch("/api/memory");
+        renderMemory(await res.json());
+      } catch (_) {}
+    }
+
+    function connectSSE() {
+      const es = new EventSource("/api/events");
+      es.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.message) addFeed(d.message);
+          if (d.image) {
+            browserFrame.innerHTML = `<img src="data:image/jpeg;base64,${d.image}" alt="Live browser" />`;
+          }
+        } catch (_) {}
+      };
+    }
+
+    async function sendChat() {
+      const msg = promptInput.value.trim();
+      if (!msg && !attachedFile) return;
+
+      addBubble(msg || `[ছবি পাঠানো হয়েছে: ${attachedFile.name}]`, "user");
+      promptInput.value = "";
+
+      const fd = new FormData();
+      fd.append("message", msg || "এই ছবিটি বিশ্লেষণ করো");
+      fd.append("client_tts", "1");
+      if (attachedFile) {
+        fd.append("image", attachedFile);
+        clearImage();
+      }
+
+      faceMood = "busy";
+      document.getElementById("faceStatus").textContent = "⚡ PROCESSING...";
 
       try {
-        const res = await fetch("/api/chat", { method: "POST", body: formData });
+        const res = await fetch("/api/chat", { method: "POST", body: fd });
         const data = await res.json();
-        addMessage(data.reply, false);
-        renderMemory(data.memory);
-      } catch (err) {
-        addMessage("সার্ভারের সাথে কানেক্ট করা যায়নি।", false);
-      } finally {
-        sendBtn.disabled = false;
-        sendBtn.textContent = "পাঠান";
+        const reply = data.reply || "সম্পন্ন!";
+        addBubble(reply, "ai");
+        if (data.memory) renderMemory(data.memory);
+        await speakText(reply);
+      } catch (_) {
+        addBubble("⚠️ সার্ভারের সাথে কানেক্ট করা যাচ্ছে না।", "ai");
+        faceMood = "idle";
+        document.getElementById("faceStatus").textContent = "● ONLINE & READY";
       }
-    });
+    }
+
+    function sendQuick(cmd) {
+      promptInput.value = cmd;
+      sendChat();
+    }
 
     loadMemory();
+    connectSSE();
   </script>
 </body>
 </html>

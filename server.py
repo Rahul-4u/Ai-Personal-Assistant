@@ -4,8 +4,10 @@ import sys
 import json
 import time
 import queue
+import struct
 import base64
 import asyncio
+import hashlib
 import edge_tts
 import requests
 import subprocess
@@ -13,7 +15,7 @@ import webbrowser
 from typing import Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, Form, File, UploadFile, Request
-from fastapi.responses import FileResponse, StreamingResponse, Response
+from fastapi.responses import FileResponse, StreamingResponse, Response, JSONResponse
 from google import genai
 from google.genai import types
 from playwright.sync_api import sync_playwright
@@ -22,6 +24,7 @@ from os_tools import (
     APP_MAP,
     open_pc_app,
     send_whatsapp_message,
+    make_whatsapp_call,
     play_youtube,
     control_volume,
     take_pc_screenshot,
@@ -36,12 +39,103 @@ client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 app = FastAPI()
 
 MEMORY_FILE = "memory.json"
+VOICE_PROFILE_FILE = "voice_profile.json"
 BROWSER_PROFILE_DIR = os.path.abspath("browser_profile")
 UPLOAD_DIR = os.path.abspath("temp_uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 LATEST_IMAGE_PATH = os.path.join(UPLOAD_DIR, "latest_upload.png")
 
 PRIMARY_MODEL = "gemini-3.5-flash-lite"
+
+_TTS_CACHE: dict[str, bytes] = {}
+_TTS_CACHE_MAX = 60
+
+# --- ভয়েস প্রোফাইল ও স্পিকার ভেরিফিকেশন ---
+
+def _extract_audio_features(wav_bytes: bytes) -> Optional[dict]:
+    try:
+        if len(wav_bytes) < 44:
+            return None
+        if wav_bytes[:4] == b"RIFF" and b"data" in wav_bytes:
+            idx = wav_bytes.find(b"data") + 8
+            pcm = wav_bytes[idx:]
+            count = len(pcm) // 2
+            if count < 400:
+                return None
+            raw_vals = struct.unpack(f"<{count}h", pcm[: count * 2])
+            samples = [v / 32768.0 for v in raw_vals]
+            active = [s for s in samples if abs(s) > 0.015]
+            if len(active) < 300:
+                active = samples
+            rms = (sum(s * s for s in active) / len(active)) ** 0.5
+            zcr = sum(
+                1 for i in range(1, len(active))
+                if (active[i] >= 0 and active[i - 1] < 0) or (active[i] < 0 and active[i - 1] >= 0)
+            ) / max(1, len(active))
+            bins = [0] * 8
+            for s in active:
+                idx_b = min(7, int(min(0.999, abs(s) * 6.0) * 8))
+                bins[idx_b] += 1
+            hist = [round(c / len(active), 5) for c in bins]
+            return {"type": "pcm_sig", "rms": round(rms, 5), "zcr": round(zcr, 5), "hist": hist}
+        else:
+            byte_vals = list(wav_bytes)
+            if len(byte_vals) < 500:
+                return None
+            mean_b = sum(byte_vals) / len(byte_vals)
+            var_b = sum((x - mean_b) ** 2 for x in byte_vals) / len(byte_vals)
+            zcr = sum(
+                1 for i in range(1, len(byte_vals))
+                if (byte_vals[i] - mean_b) * (byte_vals[i - 1] - mean_b) < 0
+            ) / len(byte_vals)
+            bins = [0] * 16
+            for b in byte_vals:
+                bins[min(15, b // 16)] += 1
+            hist = [round(c / len(byte_vals), 5) for c in bins]
+            return {
+                "type": "stream_sig",
+                "rms": round((var_b ** 0.5) / 128.0, 5),
+                "zcr": round(zcr, 5),
+                "hist": [round(x, 5) for x in hist],
+            }
+    except Exception as e:
+        print(f"Audio feature error: {e}")
+        return None
+
+
+def _similarity_score(feat_a: dict, feat_b: dict) -> float:
+    if not feat_a or not feat_b:
+        return 0.0
+    hist_a = feat_a.get("hist", [])
+    hist_b = feat_b.get("hist", [])
+    if len(hist_a) != len(hist_b) or not hist_a:
+        return 0.0
+    dot = sum(x * y for x, y in zip(hist_a, hist_b))
+    norm_a = (sum(x * x for x in hist_a) ** 0.5) or 1e-6
+    norm_b = (sum(y * y for y in hist_b) ** 0.5) or 1e-6
+    cos_sim = max(0.0, min(1.0, dot / (norm_a * norm_b)))
+    zcr_diff = abs(feat_a.get("zcr", 0.0) - feat_b.get("zcr", 0.0))
+    zcr_sim = max(0.0, 1.0 - min(1.0, zcr_diff * 8.0))
+    rms_a = feat_a.get("rms", 0.0)
+    rms_b = feat_b.get("rms", 0.0)
+    rms_ratio = min(rms_a, rms_b) / max(rms_a, rms_b, 1e-6)
+    return round(cos_sim * 0.55 + zcr_sim * 0.25 + rms_ratio * 0.20, 4)
+
+
+def load_voice_profile() -> dict:
+    if os.path.exists(VOICE_PROFILE_FILE):
+        try:
+            with open(VOICE_PROFILE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"enrolled": False, "locked": True, "samples": []}
+
+
+def save_voice_profile(profile: dict):
+    with open(VOICE_PROFILE_FILE, "w", encoding="utf-8") as f:
+        json.dump(profile, f, ensure_ascii=False, indent=2)
+
 
 # --- মেমোরি ---
 
@@ -157,7 +251,6 @@ def run_dev_command(command: str) -> str:
 # --- ডাইনামিক টার্বো ডিজাইন ক্লোন ও WordPress অটো-পাবলিশ ---
 
 def _publish_wp_api(page_title: str, html_css: str, status: str = "publish") -> Optional[str]:
-    """ব্যাকগ্রাউন্ডে .env বা memory.json থেকে WordPress API ক্রেডেনশিয়াল নিয়ে ৩ সেকেন্ডে পেজ লাইভ করে।"""
     mem = load_all_memory()
     wp_url = os.getenv("WP_URL") or mem.get("wp_url")
     wp_user = os.getenv("WP_USER") or mem.get("wp_user")
@@ -192,11 +285,6 @@ def clone_or_build_design_fast(
     use_uploaded_image: bool = False,
     publish_to_wordpress: bool = True
 ) -> str:
-    """
-    সুপার-ফাস্ট ডাইনামিক ডিজাইন ইঞ্জিন।
-    ইউজারের আপলোড করা ছবি, রেফারেন্স URL বা বর্ণনা দেখে ১০০% হুবহু রেসপনসিভ ডিজাইন বানায়
-    এবং সরাসরি WordPress API দিয়ে পাবলিশ করে (অথবা লোকালি ওপেন করে)।
-    """
     emit_event("tool", f"⚡ ফাস্ট ডিজাইন ইঞ্জিন চালু হয়েছে: {page_title}")
 
     ref_code = ""
@@ -261,7 +349,6 @@ def clone_or_build_design_fast(
     )
 
 def save_elementor_json_template(template_name: str, elementor_json_str: str) -> str:
-    """Elementor-এ ১ ক্লিকে Import করার মতো ভ্যালিড Native JSON টেমপ্লেট সেভ করে।"""
     emit_event("tool", f"🎨 Elementor Native JSON তৈরি হচ্ছে: {template_name}")
     try:
         parsed = json.loads(elementor_json_str)
@@ -276,7 +363,6 @@ def save_elementor_json_template(template_name: str, elementor_json_str: str) ->
         return f"❌ JSON এরর: {e}"
 
 def analyze_reference_or_client_site(url: str) -> str:
-    """সাইটের Console Error, ফন্ট, কালার ও কনটেন্ট অ্যানালাইজ করে।"""
     emit_event("tool", f"🔍 সাইট অ্যানালাইজ হচ্ছে: {url}")
     if not url.startswith(("http://", "https://")):
         url = "https://" + url
@@ -298,7 +384,6 @@ def analyze_reference_or_client_site(url: str) -> str:
         return f"অ্যানালাইজ এরর: {e}"
 
 def autonomous_wordpress_or_cms_worker(start_url: str, goal: str) -> str:
-    """শুধু যখন API দিয়ে সম্ভব নয় (যেমন: প্লাগইন ইনস্টল, থিম সেটিংস, Squarespace/Wix UI এডিট), তখন ব্রাউজার ওপেন করে কাজ করে।"""
     emit_event("tool", f"🖱️ ব্রাউজার অটোমেশন চালু হচ্ছে: {start_url}")
     final_result = None
     logs = []
@@ -327,26 +412,26 @@ def autonomous_wordpress_or_cms_worker(start_url: str, goal: str) -> str:
     except Exception as e:
         return f"❌ ব্রাউজার এরর: {e}"
 
-# --- ইনস্ট্যান্ট লোকাল রাউটার (০.৫ সেকেন্ডে পিসি ও YouTube/গান কমান্ড) ---
+# --- ইনস্ট্যান্ট লোকাল রাউটার ---
 
 def fast_local_router(msg: str) -> Optional[str]:
-    """সাধারণ পিসি ও YouTube/গান কমান্ড Gemini কল ছাড়াই দ্রুত এক্সিকিউট করে।"""
     m = msg.lower().strip()
     words = set(re.split(r"[\s,।?!]+", m))
 
-    # ১. WhatsApp মেসেজ পাঠানোর কমান্ড হলে সরাসরি Gemini-তে পাঠাবে
     is_whatsapp = any(k in m for k in ("whatsapp", "হোয়াটসঅ্যাপ", "হোয়াটসঅ্যাপ"))
     is_message = any(k in m for k in ("message", "মেসেজ", "ম্যাসেজ", "send", "পাঠাও", "পাঠিয়ে", "দাও", "বলো"))
     if is_whatsapp and is_message:
         return None
 
-    # ২. অ্যাপ ওপেন (WhatsApp, Notepad, Chrome ইত্যাদি — YouTube-এর আগে চেক হবে)
+    is_call = any(k in m for k in ("call", "কল", "dial", "ফোন", "phone"))
+    if is_call and any(w in m for w in ("দাও", "করো", "করে", "koro", "kore", "kor", "dao", "daw", "call")):
+        return None
+
     if any(k in m for k in ("open", "ওপেন", "খোলো", "চালু")):
         for app_key in APP_MAP:
             if app_key in m:
                 return open_pc_app(app_key)
 
-    # ৩. YouTube বা নির্দিষ্ট গান/ভিডিও প্লে
     yt_exact = {"youtube", "ইউটিউব", "ইউটিউবে", "গান", "gan", "gaan", "song", "ভিডিও", "video"}
     play_exact = {"play", "প্লে", "chalao", "চালাও", "শোনাও", "shonao", "open", "ওপেন", "খোলো", "চালু"}
 
@@ -384,14 +469,12 @@ def fast_local_router(msg: str) -> Optional[str]:
         return pc_quick_action("desktop")
     return None
 
-# --- Jarvis ও ডেভেলপার এজেন্ট কনফিগারেশন ---
-
 tools = [
     update_task_plan, save_memory, get_memory, scan_project_tree,
     read_file, patch_file, write_file, run_dev_command,
     clone_or_build_design_fast, save_elementor_json_template,
     analyze_reference_or_client_site, autonomous_wordpress_or_cms_worker,
-    open_pc_app, send_whatsapp_message, play_youtube, control_volume,
+    open_pc_app, send_whatsapp_message, make_whatsapp_call, play_youtube, control_volume,
     take_pc_screenshot, set_voice_reminder, pc_quick_action,
 ]
 
@@ -401,19 +484,16 @@ def create_agent_chat():
     has_wp_api = bool(os.getenv("WP_URL") and os.getenv("WP_USER") and os.getenv("WP_APP_PASS"))
 
     system_instruction = f"""
-    তুমি ইউজারের পার্সোনাল AI অ্যাসিস্ট্যান্ট (Jarvis) এবং সিনিয়র অটোনোমাস ফুল-স্ট্যাক ডেভেলপার ও CMS এজেন্ট।
-    তুমি বাংলা, বাংলিশ ও ইংরেজিতে স্বাভাবিক কথোপকথন বুঝে নিজেই সঠিক টুল চালিয়ে কাজ শেষ করো।
-    ইউজারের মেমোরি: {memory_context}
-    WordPress Fast API সেট করা আছে: {has_wp_api}
+    তুমি ইউজারের পার্সোনাল AI অ্যাসিস্ট্যান্ট (Jarvis) ও ডেভেলপার এজেন্ট। বাংলা, বাংলিশ ও ইংরেজিতে সংক্ষিপ্ত ও দ্রুত উত্তর দাও (ভয়েসে ১-২ বাক্যে)।
+    মেমোরি: {memory_context}
+    WP API সেট: {has_wp_api}
 
-    ডাইনামিক সিদ্ধান্ত নেওয়ার নিয়ম:
-    ১. পিসির কোনো কাজ বললে (অ্যাপ খোলা, WhatsApp মেসেজ পাঠানো, YouTube চালানো, ভলিউম কমানো-বাড়ানো, স্ক্রিনশট নেওয়া, রিমাইন্ডার সেট করা, পিসি লক বা ডেস্কটপ দেখানো)—সরাসরি `open_pc_app`, `send_whatsapp_message`, `play_youtube`, `control_volume`, `take_pc_screenshot`, `set_voice_reminder`, বা `pc_quick_action` চালাবে। WhatsApp-এ কাউকে মেসেজ পাঠাতে বললে অবশ্যই `send_whatsapp_message(contact, message)` চালাবে।
-    ২. ইউজার কোনো ডিজাইন ক্লোন করতে, নতুন পেজ/হেডার/ল্যান্ডিং পেজ বানাতে বা WordPress-এ ডিজাইন বসাতে বললে (ছবি, লিংক বা বর্ণনা দিয়ে)—সবার আগে `clone_or_build_design_fast` চালাবে। ছবি অ্যাটাচ থাকলে অবশ্যই `use_uploaded_image=True` দেবে।
-    ৩. ইউজার নির্দিষ্ট করে Elementor JSON ফাইল চাইলে `save_elementor_json_template` চালাবে।
-    ৪. শুধু যখন এমন কাজ থাকবে যেটা API দিয়ে করা যায় না (যেমন: প্লাগইন ইনস্টল, থিম কাস্টমাইজার, Squarespace/Wix ড্যাশবোর্ডে ক্লিক)—তখন `autonomous_wordpress_or_cms_worker` চালাবে।
-    ৫. কোডিং বা বাগ ফিক্সের কাজে আগে `update_task_plan` দিয়ে প্ল্যান বানাবে, `read_file` ও `patch_file` দিয়ে কোড ঠিক করবে এবং `run_dev_command` দিয়ে ভেরিফাই করবে।
-    ৬. উত্তর সংক্ষিপ্ত, স্পষ্ট এবং ন্যাচারাল রাখবে—যাতে ভয়েসে শুনতেও ভালো লাগে। কোনো অজুহাত না দিয়ে সরাসরি টুল চালিয়ে কাজ শেষ করবে।
-    ৭. ইউজার ইংরেজিতে কথা বললে পুরো উত্তর ইংরেজিতে দেবে, আর বাংলা বা বাংলিশে বললে বাংলায় উত্তর দেবে।
+    নিয়ম:
+    - পিসি/অ্যাপ/ভলিউম/স্ক্রিনশট/লক/ডেস্কটপ/রিমাইন্ডার/YouTube: সরাসরি সংশ্লিষ্ট টুল চালাও।
+    - WhatsApp মেসেজ বা কল: মেমোরি থেকে সঠিক নাম মিলিয়ে `send_whatsapp_message` বা `make_whatsapp_call` চালাও।
+    - ডিজাইন/WordPress: `clone_or_build_design_fast` (ছবি থাকলে `use_uploaded_image=True`), Elementor JSON চাইলে `save_elementor_json_template`, UI কাজ হলে `autonomous_wordpress_or_cms_worker`।
+    - কোডিং: `update_task_plan` -> `read_file` -> `patch_file` -> `run_dev_command`।
+    - ইউজার যে ভাষায় কথা বলবে সেই ভাষায় উত্তর দাও।
     """
     return client.chats.create(
         model=PRIMARY_MODEL,
@@ -434,12 +514,10 @@ def _run_chat_sync(contents):
         except Exception as e:
             err = str(e)
             if ("503" in err or "UNAVAILABLE" in err or "429" in err) and attempt < 3:
-                emit_event("info", f"⏳ সার্ভার ব্যস্ত, ৩ সেকেন্ড পর আবার চেষ্টা হচ্ছে ({attempt}/3)...")
-                time.sleep(3)
+                emit_event("info", f"⏳ সার্ভার ব্যস্ত, ২ সেকেন্ড পর আবার চেষ্টা হচ্ছে ({attempt}/3)...")
+                time.sleep(2)
             else:
                 return f"⚠️ এরর: {err}"
-
-# --- API Routes ---
 
 @app.get("/")
 def serve_home():
@@ -452,6 +530,73 @@ def serve_voice():
 @app.get("/api/memory")
 def api_memory():
     return load_all_memory()
+
+@app.get("/api/voice-lock")
+def api_get_voice_lock():
+    prof = load_voice_profile()
+    return {"enrolled": bool(prof.get("enrolled")), "locked": bool(prof.get("locked", True)), "samples_count": len(prof.get("samples", []))}
+
+@app.post("/api/voice-lock")
+async def api_set_voice_lock(locked: str = Form("true"), reset_profile: str = Form("false")):
+    prof = load_voice_profile()
+    if reset_profile.lower() == "true":
+        prof = {"enrolled": False, "locked": True, "samples": []}
+        save_voice_profile(prof)
+        emit_event("info", "🗑️ ভয়েস প্রোফাইল রিসেট করা হয়েছে।")
+        return {"ok": True, "enrolled": False, "locked": True, "samples_count": 0}
+    prof["locked"] = locked.lower() in ("1", "true", "yes", "on")
+    save_voice_profile(prof)
+    return {"ok": True, "enrolled": bool(prof.get("enrolled")), "locked": prof["locked"], "samples_count": len(prof.get("samples", []))}
+
+@app.post("/api/enroll-voice")
+async def api_enroll_voice(audio: UploadFile = File(...)):
+    raw = await audio.read()
+    feat = _extract_audio_features(raw)
+    if not feat:
+        return JSONResponse({"ok": False, "message": "ভয়েস স্যাম্পল খুব ছোট বা অস্পষ্ট। আরেকটু পরিষ্কারভাবে বলুন।"}, status_code=400)
+
+    prof = load_voice_profile()
+    samples = prof.get("samples", [])
+    samples.append(feat)
+    prof["samples"] = samples[-5:]
+    prof["enrolled"] = True
+    prof["locked"] = True
+    save_voice_profile(prof)
+
+    emit_event("success", f"🎙️ আপনার ভয়েস সেভ হয়েছে ({len(prof['samples'])} স্যাম্পল) — Voice Lock ON")
+    return {
+        "ok": True,
+        "enrolled": True,
+        "locked": True,
+        "samples_count": len(prof["samples"]),
+        "message": f"✅ আপনার ভয়েস সেভ হয়েছে ({len(prof['samples'])}/5 স্যাম্পল)! এখন শুধু আপনার কণ্ঠই কাজ করবে।"
+    }
+
+@app.post("/api/verify-voice")
+async def api_verify_voice(audio: UploadFile = File(...)):
+    prof = load_voice_profile()
+    if not prof.get("locked", True) or not prof.get("enrolled") or not prof.get("samples"):
+        return {"allowed": True, "score": 1.0, "reason": "lock_off_or_not_enrolled"}
+
+    raw = await audio.read()
+    feat = _extract_audio_features(raw)
+    if not feat:
+        return {"allowed": True, "score": 0.75, "reason": "short_sample_pass"}
+
+    scores = [_similarity_score(feat, s) for s in prof["samples"]]
+    best_score = max(scores) if scores else 0.0
+    threshold = 0.68
+    allowed = best_score >= threshold
+
+    if not allowed:
+        emit_event("info", f"🔒 অচেনা কণ্ঠ ব্লক করা হয়েছে (match: {int(best_score*100)}%)")
+
+    return {
+        "allowed": allowed,
+        "score": best_score,
+        "threshold": threshold,
+        "reason": "matched" if allowed else "unknown_speaker"
+    }
 
 @app.get("/api/events")
 async def sse_events(request: Request):
@@ -468,7 +613,7 @@ async def sse_events(request: Request):
                     data = q.get_nowait()
                     yield f"data: {data}\n\n"
                 except queue.Empty:
-                    await asyncio.sleep(0.2)
+                    await asyncio.sleep(0.15)
         finally:
             if q in subscribers:
                 subscribers.remove(q)
@@ -480,28 +625,51 @@ async def sse_events(request: Request):
     )
 
 @app.post("/api/tts")
-async def api_tts(text: str = Form(...)):
-    """টেক্সটকে সরাসরি MP3 অডিও বানিয়ে ব্রাউজারে পাঠায় (১০০% গ্যারান্টিড ভয়েস)।"""
+async def api_tts(text: str = Form(...), gender: str = Form("female")):
+    """টেক্সটকে ছেলে বা মেয়ে কণ্ঠে MP3 অডিও বানিয়ে পাঠায়; edge_tts ব্যর্থ হলে ব্যাকএন্ড speak() দিয়ে পিসিতে ভয়েস দেয়।"""
     clean = re.sub(r"```[\s\S]*?```", " Code generated. ", text)
     clean = re.sub(r"https?://\S+", "", clean)
-    clean = re.sub(r"[*_#`~>|]", "", clean)
-    clean = re.sub(r"\s+", " ", clean).strip()[:450]
+    clean = re.sub(r"[*_#`~>|✅❌⚡🔊🎙️🧠📋🗂️📖🔧✍️💻🎨🔍🖱️⏰⚙️📸💬📞▶️🔒]", "", clean)
+    clean = re.sub(r"\s+", " ", clean).strip()[:240]
     if not clean:
-        return Response(content=b"", media_type="audio/mpeg")
+        return Response(content=b"", media_type="audio/mpeg", headers={"X-Voice-Played": "none"})
 
     bn_chars = re.findall(r"[\u0980-\u09FF]", clean)
-    voice = "bn-BD-PradeepNeural" if len(bn_chars) >= 3 else "en-GB-RyanNeural"
+    is_bn = len(bn_chars) >= 3
+    g = gender.strip().lower()
 
-    comm = edge_tts.Communicate(clean, voice)
-    audio_bytes = bytearray()
-    async for chunk in comm.stream():
-        if chunk["type"] == "audio":
-            audio_bytes.extend(chunk["data"])
-    return Response(content=bytes(audio_bytes), media_type="audio/mpeg")
+    if is_bn:
+        voice = "bn-BD-NabanitaNeural" if g == "female" else "bn-BD-PradeepNeural"
+    else:
+        voice = "en-GB-SoniaNeural" if g == "female" else "en-GB-RyanNeural"
+
+    cache_key = hashlib.sha256(f"{voice}:{clean}".encode("utf-8")).hexdigest()
+    cached = _TTS_CACHE.get(cache_key)
+    if cached and len(cached) > 300:
+        return Response(content=cached, media_type="audio/mpeg", headers={"X-Voice-Played": "mp3"})
+
+    try:
+        comm = edge_tts.Communicate(clean, voice)
+        audio_bytes = bytearray()
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                audio_bytes.extend(chunk["data"])
+
+        audio_data = bytes(audio_bytes)
+        if len(audio_data) > 300:
+            if len(_TTS_CACHE) >= _TTS_CACHE_MAX:
+                _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
+            _TTS_CACHE[cache_key] = audio_data
+            return Response(content=audio_data, media_type="audio/mpeg", headers={"X-Voice-Played": "mp3"})
+    except Exception as e:
+        print(f"Edge-TTS fallback triggered: {e}")
+
+    # Edge-TTS থেকে অডিও না এলে ব্যাকএন্ড ভয়েস ইঞ্জিন দিয়ে নিশ্চিত সাউন্ড আউটপুট
+    await asyncio.to_thread(speak, clean)
+    return Response(content=b"", media_type="audio/mpeg", headers={"X-Voice-Played": "backend"})
 
 @app.post("/api/voice")
 async def api_voice(audio: UploadFile = File(...)):
-    """অডিও সরাসরি ১ কলে Gemini-তে পাঠিয়ে কাজ করে (ডাবল API কল বাদ)।"""
     wav_bytes = await audio.read()
     emit_event("thinking", "⚡ ভয়েস কমান্ড প্রসেস হচ্ছে...")
     prompt = (

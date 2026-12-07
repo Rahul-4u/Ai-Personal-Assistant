@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVIS // Tactical OS HUD</title>
+  <style>
+    :root {
+      --bg: #040911;
+      --panel: rgba(7, 17, 29, 0.92);
+      --cyan: #00f0ff;
+      --green: #10f981;
+      --orange: #ff9f1c;
+      --purple: #c084fc;
+      --red: #ff2a55;
+      --text: #e2f1ff;
+      --muted: #7a94b0;
+      --border: rgba(0, 240, 255, 0.25);
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Consolas', sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 28%, rgba(0, 240, 255, 0.08), transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(16, 249, 129, 0.05), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    .hud-shell {
+      max-width: 1680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: calc(100vh - 20px);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px);
+      padding: 8px 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      font-size: 16px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn, .hud-select {
+      background: rgba(12, 28, 46, 0.9);
+      color: var(--text);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .hud-btn:hover, .hud-btn.active {
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 0 12px rgba(16, 249, 129, 0.22);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr 410px;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 1250px) {
+      .main-grid { grid-template-columns: 250px 1fr; }
+      .right-col { grid-column: 1 / -1; max-height: 520px; }
+    }
+
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+
+    .hud-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.12);
+      padding-bottom: 5px;
+    }
+
+    .media-box {
+      background: #03070e;
+      border: 1px dashed rgba(122, 148, 176, 0.35);
+      border-radius: 6px;
+      padding: 16px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 1px;
+    }
+
+    .sat-map {
+      position: relative;
+      height: 155px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background:
+        linear-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 68% 35%, rgba(255, 42, 85, 0.35), transparent 28%),
+        radial-gradient(circle at 52% 48%, rgba(255, 159, 28, 0.28), transparent 32%),
+        #071726;
+      background-size: 18px 18px, 18px 18px, 100% 100%, 100% 100%, 100% 100%;
+    }
+
+    .sat-ping {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+      top: 52%;
+      left: 72%;
+      transform: translate(-50%, -50%);
+    }
+
+    .sat-label {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 10px;
+      color: var(--cyan);
+      background: rgba(4, 9, 17, 0.75);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .headlines-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .headline-item {
+      padding: 6px 8px;
+      border-left: 2px solid var(--cyan);
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 0 6px 6px 0;
+      color: #c7d9ec;
+      line-height: 1.35;
+    }
+
+    .center-top {
+      display: grid;
+      grid-template-columns: 165px 1fr 270px;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .center-top { grid-template-columns: 1fr; }
+    }
+
+    .node-stack { display: flex; flex-direction: column; gap: 9px; }
+
+    .sys-node {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      background: rgba(6, 16, 28, 0.9);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      transition: 0.15s;
+    }
+
+    .sys-node.skills { border-color: var(--orange); color: var(--orange); }
+    .sys-node.soul { border-color: var(--green); color: var(--green); }
+    .sys-node.setting { border-color: #94a3b8; color: #cbd5e1; }
+    .sys-node:hover { transform: translateX(3px); filter: brightness(1.2); }
+
+    .bus-svg { width: 100%; height: 165px; overflow: visible; }
+
+    .core-box {
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 10px;
+      padding: 10px;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 240, 255, 0.14), rgba(4, 11, 20, 0.95) 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-pills { display: flex; gap: 6px; }
+
+    .mode-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: rgba(16, 249, 129, 0.16);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    canvas#coreCanvas { width: 165px; height: 120px; cursor: pointer; }
+
+    .core-state { font-size: 11px; letter-spacing: 1.5px; color: var(--green); font-weight: 700; }
+
+    .core-btns { display: flex; gap: 8px; width: 100%; justify-content: center; }
+
+    .btn-terminate {
+      background: rgba(255, 42, 85, 0.18);
+      border: 1px solid var(--red);
+      color: #ff8fa3;
+      padding: 6px 16px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .btn-terminate.stopped {
+      background: rgba(16, 249, 129, 0.2);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .btn-mic-small {
+      background: rgba(0, 240, 255, 0.14);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .center-bottom {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid rgba(16, 249, 129, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 270px;
+    }
+
+    .subtabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+
+    .subtab {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(8, 20, 34, 0.8);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .subtab.active {
+      background: rgba(16, 249, 129, 0.18);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .agent-roster { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+    .agent-chip {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(10, 22, 36, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot-ok { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+
+    .town-stage {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      background:
+        linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+        #071422;
+      background-size: 24px 24px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      align-content: start;
+      overflow-y: auto;
+    }
+
+    .room-tile {
+      background: rgba(6, 16, 28, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+    }
+
+    .room-title { font-weight: 700; color: var(--cyan); margin-bottom: 4px; font-size: 11.5px; }
+
+    .right-col {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-height: calc(100vh - 78px);
+    }
+
+    .right-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wake-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--green);
+      background: rgba(16, 249, 129, 0.14);
+      color: var(--green);
+    }
+
+    .wake-pill.off {
+      border-color: #64748b;
+      background: rgba(30, 41, 59, 0.7);
+      color: #cbd5e1;
+    }
+
+    .chat-stream {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding-right: 4px;
+    }
+
+    .msg-card {
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border: 1px solid rgba(0, 240, 255, 0.18);
+    }
+
+    .msg-user {
+      background: rgba(25, 42, 68, 0.85);
+      border-color: rgba(148, 163, 184, 0.35);
+      align-self: flex-end;
+      max-width: 92%;
+    }
+
+    .msg-ai { background: rgba(6, 22, 38, 0.92); border-color: rgba(0, 240, 255, 0.3); }
+
+    .msg-meta {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--cyan);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .live-strip {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #94a3b8;
+      background: rgba(4, 11, 20, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      border-radius: 6px;
+      padding: 6px 9px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .input-row { margin-top: 8px; display: flex; gap: 6px; }
+
+    .cmd-input {
+      flex: 1;
+      background: #061220;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .cmd-input:focus { border-color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="hud-shell">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot" id="topDot"></span>
+        <span>JARVIS // TACTICAL OS</span>
+      </div>
+      <div class="top-actions">
+        <button class="hud-btn active" id="genderBtn" onclick="toggleVoiceGender()">♀️ FEMALE VOICE</button>
+        <button class="hud-btn" onclick="testSoundNow()">🔊 TEST SOUND</button>
+        <button class="hud-btn" onclick="openInspector('memory')">🧠 MEMORY</button>
+        <button class="hud-btn" onclick="resetSession()">🔄 RESET</button>
+        <select id="langSelect" class="hud-select" onchange="restartIfActive()">
+          <option value="bn-BD" selected>বাংলা / Banglish</option>
+          <option value="en-US">English</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="col">
+        <div class="hud-card">
+          <div class="card-header">
+            <span>MEDIA LINK</span>
+            <span id="mediaBadge" style="color:#64748b;">IDLE</span>
+          </div>
+          <div class="media-box" id="mediaBox">SYSTEM OFFLINE</div>
+          <div style="display:flex; gap:6px; margin-top:8px; justify-content:flex-end;">
+            <button class="hud-btn" onclick="sendCommand('volume down')">🔉 -</button>
+            <button class="hud-btn" onclick="sendCommand('volume up')">🔊 +</button>
+            <button class="hud-btn" onclick="sendCommand('mute')">🔇</button>
+          </div>
+        </div>
+
+        <div class="hud-card">
+          <div class="card-header">
+            <span>SAT-LINK FEED</span>
+            <span style="color:var(--green);">LIVE</span>
+          </div>
+          <div class="sat-map">
+            <div class="sat-label">NODE // BD-DHAKA-01</div>
+            <div class="sat-ping"></div>
+          </div>
+        </div>
+
+        <div class="hud-card" style="flex:1;">
+          <div class="card-header">
+            <span>TODAY HEADLINES</span>
+            <span>SYS</span>
+          </div>
+          <div class="headlines-list" id="headlinesList">
+            <div class="headline-item">Local Fast Router online — PC, YouTube & WhatsApp ready.</div>
+            <div class="headline-item">Dual voice output active: Edge-TTS + Browser Speech fallback.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="center-top">
+          <div class="node-stack">
+            <div class="sys-node" onclick="openInspector('memory')"><span>🧠 MEMORY</span><span>›</span></div>
+            <div class="sys-node skills" onclick="openInspector('skills')"><span>⚡ SKILLS</span><span>›</span></div>
+            <div class="sys-node soul" onclick="openInspector('soul')"><span>🛡️ SOUL</span><span>›</span></div>
+            <div class="sys-node setting" onclick="openInspector('setting')"><span>⚙️ SETTING</span><span>›</span></div>
+          </div>
+
+          <svg class="bus-svg" viewBox="0 0 180 165" preserveAspectRatio="none">
+            <path d="M 0 22 L 55 22 L 95 65 L 180 65" fill="none" stroke="#00f0ff" stroke-width="2.5" opacity="0.85"/>
+            <path d="M 0 62 L 48 62 L 88 76 L 180 76" fill="none" stroke="#ff9f1c" stroke-width="2.5" opacity="0.85"/>
+            <path d="M 0 102 L 48 102 L 88 88 L 180 88" fill="none" stroke="#10f981" stroke-width="2.5" opacity="0.85"/>
+            <path d="M 0 142 L 55 142 L 95 100 L 180 100" fill="none" stroke="#94a3b8" stroke-width="2" opacity="0.75"/>
+          </svg>
+
+          <div class="core-box">
+            <div class="mode-pills">
+              <button class="mode-pill" id="mMale" onclick="setCoreMode('MALE')">MALE</button>
+              <button class="mode-pill active" id="mFemale" onclick="setCoreMode('FEMALE')">FEMALE</button>
+              <button class="mode-pill" id="mOrb" onclick="setCoreMode('ORB')">ORB</button>
+            </div>
+
+            <canvas id="coreCanvas" width="220" height="150" onclick="toggleVoice()"></canvas>
+
+            <div class="core-state" id="coreStateText">SYSTEM STANDBY</div>
+
+            <div class="core-btns">
+              <button class="btn-terminate" id="terminateBtn" onclick="toggleVoice()">TERMINATE</button>
+              <button class="btn-mic-small" id="micBtn" onclick="toggleVoice()">🎙️ LIVE</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="center-bottom">
+          <div class="subtabs">
+            <button class="subtab active" id="tabTown" onclick="switchWorkspaceTab('town')">AGENT TOWN</button>
+            <button class="subtab" id="tabVisual" onclick="switchWorkspaceTab('visual')">VISUAL HUB</button>
+            <button class="subtab" id="tabMemory" onclick="switchWorkspaceTab('memory')">SAVED MEMORY</button>
+          </div>
+
+          <div class="agent-roster">
+            <div class="agent-chip"><span class="dot-ok"></span><span>Router</span></div>
+            <div class="agent-chip"><span class="dot-ok"></span><span>WhatsApp</span></div>
+            <div class="agent-chip"><span class="dot-ok"></span><span>YouTube</span></div>
+            <div class="agent-chip"><span class="dot-ok"></span><span>OS Control</span></div>
+          </div>
+
+          <div class="town-stage" id="workspaceStage">
+            <div class="room-tile"><div class="room-title">💻 PC CONTROL BAY</div><div>Apps, Volume, Screenshot, Lock & Reminders ready.</div></div>
+            <div class="room-tile"><div class="room-title">💬 WHATSAPP DESK</div><div>Smart name resolver + message & call automation active.</div></div>
+            <div class="room-tile"><div class="room-title">▶️ MEDIA & YOUTUBE</div><div>Direct song/video playback via instant local router.</div></div>
+            <div class="room-tile"><div class="room-title">🧠 MEMORY VAULT</div><div id="townMemPreview">Loading saved memory...</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="right-top">
+          <div class="subtabs" style="margin:0;">
+            <button class="subtab active" id="feedVoice" onclick="setFeedMode('VOICE')">VOICE</button>
+            <button class="subtab" id="feedAgent" onclick="setFeedMode('AGENT')">AGENT</button>
+            <button class="subtab" id="feedNotes" onclick="setFeedMode('NOTES')">NOTES</button>
+          </div>
+          <button id="wakeBtn" class="wake-pill" onclick="toggleWakeMode()">🗣️ JARVIS WAKE: ON</button>
+        </div>
+
+        <div class="chat-stream" id="chatStream">
+          <div class="msg-card msg-ai">
+            <div class="msg-meta"><span>JARVIS CORE</span><span>READY</span></div>
+            <div>মাইক বাটনে ক্লিক করে <b>"জারভিস"</b> বা <b>"Jarvis"</b> বলে কথা বলুন, অথবা উপরে <b>TEST SOUND</b> চেপে সাউন্ড চেক করুন।</div>
+          </div>
+        </div>
+
+        <div class="live-strip" id="statusBar">⏸️ Standby — Click 🎙️ LIVE or type a command below</div>
+
+        <div class="input-row">
+          <input
+            type="text"
+            id="cmdInput"
+            class="cmd-input"
+            placeholder="কমান্ড লিখুন (যেমন: জারভিস, কেমন আছো)..."
+            onkeydown="if(event.key==='Enter') submitTypedCommand()"
+          />
+          <button class="hud-btn active" onclick="submitTypedCommand()">SEND</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const WAKE_WORDS = ["jarvis", "জারভিস", "জার্ভিস", "জার্বিস", "জারভিশ"];
+
+    const statusBar = document.getElementById("statusBar");
+    const coreStateText = document.getElementById("coreStateText");
+    const chatStream = document.getElementById("chatStream");
+    const wakeBtn = document.getElementById("wakeBtn");
+    const terminateBtn = document.getElementById("terminateBtn");
+    const langSelect = document.getElementById("langSelect");
+    const workspaceStage = document.getElementById("workspaceStage");
+    const mediaBox = document.getElementById("mediaBox");
+    const mediaBadge = document.getElementById("mediaBadge");
+    const headlinesList = document.getElementById("headlinesList");
+
+    let active = false;
+    let busy = false;
+    let wakeMode = true;
+    let awakeUntil = 0;
+    let recognition = null;
+    let currentAudio = null;
+    let silenceTimer = null;
+    let latestTranscript = "";
+    let micStream = null;
+    let coreMode = "FEMALE";
+    let visualState = "idle";
+    let voiceGender = "female";
+    let latestImageB64 = null;
+    let savedMemoryCache = {};
+
+    const canvas = document.getElementById("coreCanvas");
+    const ctx = canvas.getContext("2d");
+    let tick = 0;
+
+    function drawCore() {
+      tick += 0.04;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+
+      let primary = "#00f0ff";
+      let secondary = "#10f981";
+      if (visualState === "listening") { primary = "#10f981"; secondary = "#00f0ff"; }
+      else if (visualState === "busy") { primary = "#ff9f1c"; secondary = "#ff2a55"; }
+      else if (visualState === "speaking") { primary = "#c084fc"; secondary = "#00f0ff"; }
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (coreMode === "ORB") {
+        for (let i = 0; i < 3; i++) {
+          ctx.save();
+          ctx.rotate(tick * (i % 2 === 0 ? 0.7 : -0.6) + i);
+          ctx.strokeStyle = i === 0 ? primary : secondary;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 56 - i * 8, 22 + i * 5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.45, primary);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26 + Math.sin(tick * 3) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -18, 17, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-34, 42);
+        ctx.quadraticCurveTo(0, 2, 34, 42);
+        ctx.stroke();
+
+        for (let i = -4; i <= 4; i++) {
+          const h = 10 + Math.abs(Math.sin(tick * 2.5 + i)) * 22;
+          ctx.fillStyle = secondary;
+          ctx.fillRect(i * 12 - 2, 48 - h, 4, h);
+        }
+      }
+
+      ctx.restore();
+      requestAnimationFrame(drawCore);
+    }
+    drawCore();
+
+    function syncGenderUI() {
+      const btn = document.getElementById("genderBtn");
+      if (!btn) return;
+      if (voiceGender === "female") {
+        btn.textContent = "♀️ FEMALE VOICE";
+        btn.classList.add("active");
+      } else {
+        btn.textContent = "♂️ MALE VOICE";
+        btn.classList.remove("active");
+      }
+    }
+
+    function toggleVoiceGender() {
+      voiceGender = voiceGender === "female" ? "male" : "female";
+      coreMode = voiceGender === "female" ? "FEMALE" : "MALE";
+      document.getElementById("mMale").classList.toggle("active", coreMode === "MALE");
+      document.getElementById("mFemale").classList.toggle("active", coreMode === "FEMALE");
+      document.getElementById("mOrb").classList.remove("active");
+      syncGenderUI();
+      pushHeadline(`Voice changed to ${voiceGender.toUpperCase()}.`);
+    }
+
+    function setCoreMode(mode) {
+      coreMode = mode;
+      if (mode === "MALE") voiceGender = "male";
+      if (mode === "FEMALE") voiceGender = "female";
+      syncGenderUI();
+      document.getElementById("mMale").classList.toggle("active", mode === "MALE");
+      document.getElementById("mFemale").classList.toggle("active", mode === "FEMALE");
+      document.getElementById("mOrb").classList.toggle("active", mode === "ORB");
+    }
+
+    function setVisualState(st, label) {
+      visualState = st;
+      coreStateText.textContent = label || st.toUpperCase();
+      if (st === "listening") coreStateText.style.color = "#10f981";
+      else if (st === "busy") coreStateText.style.color = "#ff9f1c";
+      else if (st === "speaking") coreStateText.style.color = "#c084fc";
+      else coreStateText.style.color = "#00f0ff";
+    }
+
+    function appendMessage(sender, text, isUser = false) {
+      const div = document.createElement("div");
+      div.className = `msg-card ${isUser ? "msg-user" : "msg-ai"}`;
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      div.innerHTML = `<div class="msg-meta"><span>${sender}</span><span>${timeStr}</span></div><div>${escapeHtml(text)}</div>`;
+      chatStream.appendChild(div);
+      chatStream.scrollTop = chatStream.scrollHeight;
+    }
+
+    function pushHeadline(text) {
+      const item = document.createElement("div");
+      item.className = "headline-item";
+      item.textContent = text;
+      headlinesList.prepend(item);
+      if (headlinesList.children.length > 12) {
+        headlinesList.removeChild(headlinesList.lastChild);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+    }
+
+    async function loadMemory() {
+      try {
+        const res = await fetch("/api/memory");
+        savedMemoryCache = await res.json();
+        const keys = Object.keys(savedMemoryCache);
+        document.getElementById("townMemPreview").textContent =
+          keys.length ? `${keys.length} items stored (${keys.slice(0, 3).join(", ")})` : "No memory saved yet.";
+      } catch (_) {}
+    }
+
+    function connectSSE() {
+      const es = new EventSource("/api/events");
+      es.onmessage = (ev) => {
+        try {
+          const d = JSON.parse(ev.data);
+          if (d.message) {
+            statusBar.textContent = d.message;
+            pushHeadline(d.message);
+          }
+          if (d.image) latestImageB64 = d.image;
+          if (String(d.message || "").toLowerCase().includes("youtube") || String(d.message || "").toLowerCase().includes("প্লে")) {
+            mediaBadge.textContent = "ACTIVE";
+            mediaBadge.style.color = "#10f981";
+            mediaBox.textContent = d.message;
+          }
+        } catch (_) {}
+      };
+    }
+
+    function switchWorkspaceTab(tab) {
+      document.getElementById("tabTown").classList.toggle("active", tab === "town");
+      document.getElementById("tabVisual").classList.toggle("active", tab === "visual");
+      document.getElementById("tabMemory").classList.toggle("active", tab === "memory");
+
+      if (tab === "town") {
+        workspaceStage.innerHTML = `
+          <div class="room-tile"><div class="room-title">💻 PC CONTROL BAY</div><div>Apps, Volume, Screenshot, Lock & Reminders ready.</div></div>
+          <div class="room-tile"><div class="room-title">💬 WHATSAPP DESK</div><div>Smart name resolver + message & call automation active.</div></div>
+          <div class="room-tile"><div class="room-title">▶️ MEDIA & YOUTUBE</div><div>Direct song/video playback via instant local router.</div></div>
+          <div class="room-tile"><div class="room-title">🧠 MEMORY VAULT</div><div>${Object.keys(savedMemoryCache).length} entries loaded.</div></div>
+        `;
+      } else if (tab === "visual") {
+        workspaceStage.innerHTML = latestImageB64
+          ? `<div style="grid-column:1/-1; text-align:center;"><img src="data:image/jpeg;base64,${latestImageB64}" style="max-width:100%; max-height:220px; border-radius:6px; border:1px solid #00f0ff;" /></div>`
+          : `<div class="room-tile" style="grid-column:1/-1;"><div class="room-title">👁️ VISUAL INTELLIGENCE HUB</div><div>No live capture yet.</div></div>`;
+      } else {
+        const entries = Object.entries(savedMemoryCache);
+        workspaceStage.innerHTML = entries.length
+          ? entries.map(([k, v]) => `<div class="room-tile"><div class="room-title">${escapeHtml(k)}</div><div>${escapeHtml(String(v))}</div></div>`).join("")
+          : `<div class="room-tile" style="grid-column:1/-1;"><div class="room-title">🧠 MEMORY EMPTY</div><div>Say "জারভিস, মনে রাখো..." to save facts.</div></div>`;
+      }
+    }
+
+    function openInspector(section) {
+      if (section === "memory") switchWorkspaceTab("memory");
+      else if (section === "skills") appendMessage("SKILLS", "Active: open_pc_app, play_youtube, send_whatsapp_message, make_whatsapp_call, control_volume, take_pc_screenshot, set_voice_reminder, pc_quick_action.");
+      else if (section === "soul") appendMessage("SOUL", "Jarvis Tactical OS — Bilingual voice & automation assistant.");
+      else appendMessage("SETTING", `Gender: ${voiceGender} | Wake: ${wakeMode ? "ON" : "OFF"} | Lang: ${langSelect.value}`);
+    }
+
+    function setFeedMode(mode) {
+      document.getElementById("feedVoice").classList.toggle("active", mode === "VOICE");
+      document.getElementById("feedAgent").classList.toggle("active", mode === "AGENT");
+      document.getElementById("feedNotes").classList.toggle("active", mode === "NOTES");
+      if (mode === "NOTES") appendMessage("NOTES", JSON.stringify(savedMemoryCache, null, 2));
+    }
+
+    async function initCleanMic() {
+      if (micStream) return;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+      } catch (_) {}
+    }
+
+    function clearSilenceTimer() {
+      if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+    }
+
+    function toggleWakeMode() {
+      wakeMode = !wakeMode;
+      wakeBtn.className = wakeMode ? "wake-pill" : "wake-pill off";
+      wakeBtn.textContent = wakeMode ? "🗣️ JARVIS WAKE: ON" : "⚡ DIRECT MODE: ON";
+    }
+
+    function extractCommandAfterWakeWord(text) {
+      const lower = text.toLowerCase();
+      for (const w of WAKE_WORDS) {
+        const idx = lower.indexOf(w);
+        if (idx !== -1) {
+          const after = text.slice(idx + w.length).replace(/^[,.\s:-]+/, "").trim();
+          return { matched: true, command: after };
+        }
+      }
+      return { matched: false, command: text };
+    }
+
+    function isLikelyNoise(text) {
+      const cleaned = text.trim();
+      if (!cleaned) return true;
+      const lower = cleaned.toLowerCase();
+      if (WAKE_WORDS.some(w => lower.includes(w))) return false;
+      const words = cleaned.split(/\s+/).filter(Boolean);
+      if (words.length === 1 && cleaned.length <= 3) return true;
+      return false;
+    }
+
+    function fallbackBrowserSpeech(text) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window)) return resolve();
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = /[\u0980-\u09FF]/.test(text) ? "bn-BD" : "en-US";
+        u.onend = resolve;
+        u.onerror = resolve;
+        window.speechSynthesis.speak(u);
+      });
+    }
+
+    async function speakInBrowser(text) {
+      if (!text) return;
+      setVisualState("speaking", "SPEAKING");
+      statusBar.textContent = `🔊 Jarvis (${voiceGender}) speaking...`;
+
+      try {
+        const fd = new FormData();
+        fd.append("text", text);
+        fd.append("gender", voiceGender);
+        const res = await fetch("/api/tts", { method: "POST", body: fd });
+        if (!res.ok) throw new Error("TTS response not ok");
+        const blob = await res.blob();
+        if (!blob || blob.size < 300) throw new Error("Empty MP3");
+
+        const url = URL.createObjectURL(blob);
+        await new Promise((resolve) => {
+          if (currentAudio) {
+            try { currentAudio.pause(); } catch (_) {}
+          }
+          currentAudio = new Audio(url);
+          currentAudio.volume = 1.0;
+          currentAudio.onended = () => { URL.revokeObjectURL(url); resolve(); };
+          currentAudio.onerror = async () => {
+            URL.revokeObjectURL(url);
+            await fallbackBrowserSpeech(text);
+            resolve();
+          };
+          currentAudio.play().catch(async () => {
+            URL.revokeObjectURL(url);
+            await fallbackBrowserSpeech(text);
+            resolve();
+          });
+        });
+      } catch (_) {
+        await fallbackBrowserSpeech(text);
+      }
+    }
+
+    async function testSoundNow() {
+      const sample = voiceGender === "female"
+        ? "হ্যালো, আমি জারভিস। ভয়েস আউটপুট একদম ঠিক আছে।"
+        : "হ্যালো, আমি জারভিস। মেল ভয়েস একদম ঠিক আছে।";
+      appendMessage("JARVIS", sample, false);
+      await speakInBrowser(sample);
+      setVisualState(active ? "listening" : "idle", active ? "LISTENING" : "SYSTEM STANDBY");
+    }
+
+    function startListening() {
+      clearSilenceTimer();
+      if (!active || busy) return;
+      if (!SpeechRecognition) {
+        statusBar.textContent = "❌ Use Chrome or Edge for browser voice.";
+        return;
+      }
+
+      latestTranscript = "";
+      recognition = new SpeechRecognition();
+      recognition.lang = langSelect.value;
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setVisualState("listening", "LISTENING");
+        statusBar.textContent = wakeMode && Date.now() > awakeUntil
+          ? '🟢 Listening... Say "Jarvis" or "জারভিস" + command'
+          : "🟢 Speak naturally... (1.2s pause sends command)";
+      };
+
+      recognition.onresult = (event) => {
+        let combined = "";
+        for (let i = 0; i < event.results.length; i++) {
+          combined += event.results[i][0].transcript + " ";
+        }
+        combined = combined.trim();
+        if (!combined) return;
+
+        latestTranscript = combined;
+        statusBar.textContent = "🎙️ Heard: " + latestTranscript;
+
+        clearSilenceTimer();
+        silenceTimer = setTimeout(() => {
+          const textToProcess = latestTranscript.trim();
+          latestTranscript = "";
+          if (textToProcess && !busy) {
+            handleHeardText(textToProcess);
+          }
+        }, 1200);
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === "not-allowed") {
+          clearSilenceTimer();
+          active = false;
+          setVisualState("idle", "MIC BLOCKED");
+          statusBar.textContent = "❌ Microphone permission denied.";
+        }
+      };
+
+      recognition.onend = () => {
+        if (active && !busy && !latestTranscript) {
+          setTimeout(startListening, 200);
+        }
+      };
+
+      try { recognition.start(); } catch (_) {}
+    }
+
+    async function handleHeardText(text) {
+      if (isLikelyNoise(text)) {
+        statusBar.textContent = "🔇 Filtered ambient noise...";
+        if (active && !busy) startListening();
+        return;
+      }
+
+      if (wakeMode && Date.now() > awakeUntil) {
+        const res = extractCommandAfterWakeWord(text);
+        if (!res.matched) {
+          statusBar.textContent = '💤 Ignored background speech. Say "Jarvis" to wake.';
+          if (active && !busy) startListening();
+          return;
+        }
+        if (!res.command) {
+          busy = true;
+          clearSilenceTimer();
+          if (recognition) { try { recognition.stop(); } catch (_) {} }
+          const greet = langSelect.value === "en-US" ? "Yes, I am listening." : "হ্যাঁ, বলুন কী করতে হবে?";
+          appendMessage("YOU", text, true);
+          appendMessage("JARVIS", greet, false);
+          await speakInBrowser(greet);
+          awakeUntil = Date.now() + 12000;
+          busy = false;
+          if (active) startListening();
+          return;
+        }
+        text = res.command;
+      }
+
+      awakeUntil = 0;
+      await sendCommand(text, true);
+    }
+
+    async function sendCommand(text, fromVoice = false) {
+      if (!text || !text.trim()) return;
+      const cleanMsg = text.trim();
+      appendMessage("YOU", cleanMsg, true);
+
+      busy = true;
+      clearSilenceTimer();
+      if (recognition) { try { recognition.stop(); } catch (_) {} }
+      setVisualState("busy", "EXECUTING");
+      statusBar.textContent = "⚡ Executing command...";
+
+      let replyText = "সম্পন্ন!";
+      try {
+        const fd = new FormData();
+        fd.append("message", cleanMsg);
+        fd.append("client_tts", "1");
+        const res = await fetch("/api/chat", { method: "POST", body: fd });
+        const data = await res.json();
+        replyText = data.reply || "সম্পন্ন!";
+        if (data.memory) {
+          savedMemoryCache = data.memory;
+          loadMemory();
+        }
+      } catch (_) {
+        replyText = "Server connection error.";
+      }
+
+      appendMessage("JARVIS", replyText, false);
+      if (fromVoice) {
+        await speakInBrowser(replyText);
+      }
+
+      busy = false;
+      if (active) {
+        startListening();
+      } else {
+        setVisualState("idle", "SYSTEM ACTIVE");
+        statusBar.textContent = "✅ Done.";
+      }
+    }
+
+    function submitTypedCommand() {
+      const inp = document.getElementById("cmdInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      sendCommand(val, false);
+    }
+
+    async function resetSession() {
+      await sendCommand("/reset", false);
+      loadMemory();
+    }
+
+    async function toggleVoice() {
+      active = !active;
+      if (active) {
+        terminateBtn.textContent = "TERMINATE";
+        terminateBtn.classList.remove("stopped");
+        document.getElementById("topDot").style.background = "#10f981";
+        await initCleanMic();
+        startListening();
+      } else {
+        busy = false;
+        awakeUntil = 0;
+        clearSilenceTimer();
+        if (recognition) { try { recognition.stop(); } catch (_) {} }
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        window.speechSynthesis.cancel();
+        terminateBtn.textContent = "ACTIVATE";
+        terminateBtn.classList.add("stopped");
+        setVisualState("idle", "TERMINATED");
+        statusBar.textContent = "⏹️ Voice loop terminated.";
+      }
+    }
+
+    function restartIfActive() {
+      clearSilenceTimer();
+      if (active && recognition) {
+        try { recognition.stop(); } catch (_) {}
+      }
+    }
+
+    syncGenderUI();
+    loadMemory();
+    connectSSE();
+  </script>
+</body>
+</html>

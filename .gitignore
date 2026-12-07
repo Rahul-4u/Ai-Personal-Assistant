@@ -3,3 +3,4 @@ venv/
 __pycache__/
 browser_profile/
 memory.json
+.vercel
