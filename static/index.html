@@ -921,15 +921,16 @@
 
       const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
       const mem = loadLocalMemoryObj();
-      const sysPrompt = `You are Jarvis, the user's personal AI assistant. Understand Bengali, Banglish, and English naturally and reply concisely in the user's language.
+      const sysPrompt = `You are Jarvis, an intelligent, natural, and reliable personal AI agent.
+Understand Bengali, phonetic/casual Banglish (even with typos like "amr", "kro", "duko", "yodube", "sellp mde"), and English seamlessly. Reply concisely and clearly in the exact language the user spoke.
 Current local time: ${nowStr}
 Current saved memory: ${JSON.stringify(mem)}
 Rules:
-1. If the user asks to remember/save something permanently, include at the end: [[SAVE_MEM:key=value]]
-2. If the user asks to delete a memory key, include: [[DEL_MEM:key]]
-3. If the user asks to open a website or web app on this phone/browser RIGHT NOW (e.g. Facebook, YouTube, Instagram, Google, WhatsApp web/chat, Gmail, Google Sheets): include [[OPEN_URL:https://...]]
-4. If the user asks to RUN A TASK AT A SPECIFIC TIME (e.g. "1:10pm e gan chalao", "10 minute por X koro"), include at the end: [[SCHEDULE:HH:MM|task command]] (24-hour HH:MM) or [[SCHEDULE:+Nm|task command]] (for N minutes). Do NOT just set a reminder — schedule the actual task!
-5. If the user asks to shut down, lock, or control their Windows PC while in Serverless Mode (no PC bridge connected), clearly tell them that PC control requires connecting to their PC's Jarvis Server / Local Bridge.`;
+1. Never pretend an action succeeded if you cannot do it. Be honest and clear.
+2. Remember/Save info: [[SAVE_MEM:key=value]] | Delete info: [[DEL_MEM:key]]
+3. Open website/web app NOW on phone/browser: [[OPEN_URL:https://...]]
+4. Execute a task at a SPECIFIC TIME (e.g. "1:30pm e X kro", "5 min por Y"): [[SCHEDULE:HH:MM|task command]] or [[SCHEDULE:+Nm|task command]].
+5. If user asks for PC Lock/Shutdown/Apps/WhatsApp Desktop in Serverless Mode (no PC bridge connected), clearly explain that PC Bridge (start_bridge.bat + Pairing Code) must be connected.`;
 
       const parts = [];
       if (userText) parts.push({ text: userText });

@@ -28,5 +28,10 @@
     "task": "amr pc   e lock kore diyo",
     "run_at": "02:46 PM",
     "due_at": 1796633160.0004358
+  },
+  {
+    "task": "pc_quick_action action='lock'",
+    "run_at": "04:42 PM",
+    "due_at": 1796640142.7861948
   }
 ]
