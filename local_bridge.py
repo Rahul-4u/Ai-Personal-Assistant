@@ -35,6 +35,11 @@ TOOL_DISPATCH = {
     "control_media": os_tools.control_media,
     "show_pc_alert": os_tools.show_pc_alert,
     "take_pc_screenshot": os_tools.take_pc_screenshot,
+    "list_open_windows": os_tools.list_open_windows,
+    "focus_window": os_tools.focus_window,
+    "pc_mouse_click": os_tools.pc_mouse_click,
+    "pc_keyboard_type": os_tools.pc_keyboard_type,
+    "pc_hotkey": os_tools.pc_hotkey,
     "pc_quick_action": os_tools.pc_quick_action,
 }
 

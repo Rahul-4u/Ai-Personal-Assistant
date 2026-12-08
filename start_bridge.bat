@@ -1,6 +1,7 @@
 @echo off
+cd /d "%~dp0"
 title JARVIS // Local Device Bridge
-call venv\Scripts\activate.bat
 echo Starting Jarvis Local Device Bridge...
-python local_bridge.py
+echo Please check the JARVIS PC CONNECTOR window that opens.
+".\venv\Scripts\python.exe" local_bridge.py
 pause

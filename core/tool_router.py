@@ -1,4 +1,3 @@
-from datetime import datetime, timedelta
 import base64
 import json
 import os
@@ -8,15 +7,23 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.parse
 import webbrowser
+from datetime import datetime, timedelta
 from typing import Optional
 
 import requests
 from google import genai
 from google.genai import types
 
+from core.agents import MultiAgentOrchestrator
 from core.bridge_manager import bridge_manager
+from core.browser_tools import (
+    browser_click,
+    browser_inspect,
+    browser_open,
+    browser_tabs,
+    browser_type,
+)
 from core.config import (
     BROWSER_PROFILE_DIR,
     CREATED_SITES_DIR,
@@ -24,10 +31,32 @@ from core.config import (
     GEMINI_API_KEY,
     LATEST_IMAGE_PATH,
     PRIMARY_MODEL,
+    PRIMARY_PROVIDER,
     REMINDERS_FILE,
 )
+from core.file_tools import (
+    delete_file,
+    move_file,
+    patch_file,
+    read_document,
+    read_file,
+    restore_checkpoint,
+    scan_project_tree,
+    search_in_files,
+    write_file,
+)
 from core.memory import delete_memory, get_memory, load_all_memory, save_memory, search_memory
+from core.terminal_tools import run_dev_command, run_tests
 from live_bus import emit_event
+from wordpress.tools import (
+    wp_connect_and_discover,
+    wp_execute_ability,
+    wp_list_abilities,
+    wp_list_sites,
+    wp_rest_request,
+    wp_select_default_site,
+    wp_verify_page_in_browser,
+)
 
 # Safe import of Windows-only os_tools so Cloud/Linux deployment never crashes on boot
 try:
@@ -36,8 +65,13 @@ try:
             APP_MAP,
             control_media as _local_control_media,
             control_volume as _local_control_volume,
+            focus_window as _local_focus_window,
+            list_open_windows as _local_list_open_windows,
             make_whatsapp_call as _local_make_whatsapp_call,
             open_pc_app as _local_open_pc_app,
+            pc_hotkey as _local_pc_hotkey,
+            pc_keyboard_type as _local_pc_keyboard_type,
+            pc_mouse_click as _local_pc_mouse_click,
             pc_quick_action as _local_pc_quick_action,
             play_youtube as _local_play_youtube,
             send_whatsapp_message as _local_send_whatsapp_message,
@@ -76,6 +110,11 @@ except Exception:
     _local_control_media = None
     _local_show_pc_alert = None
     _local_take_pc_screenshot = None
+    _local_list_open_windows = None
+    _local_focus_window = None
+    _local_pc_mouse_click = None
+    _local_pc_keyboard_type = None
+    _local_pc_hotkey = None
     _local_pc_quick_action = None
 
 try:
@@ -86,8 +125,6 @@ except Exception:
 
 client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
-
-# --- Universal & Cloud-Safe Tools ---
 
 def update_task_plan(tasks_json: str) -> str:
     """বড় কাজের শুরুতে ও প্রতিটি ধাপ শেষে Live Workspace-এ Checklist দেখায়।"""
@@ -109,7 +146,6 @@ def _parse_delay_seconds(time_spec: str) -> tuple[float, str]:
     raw = (time_spec or "").strip()
     now = datetime.now()
 
-    # Wall-clock time like 1:10pm, 13:10, 1:10 PM
     m_clock = re.match(r"^(\d{1,2}):(\d{2})\s*(am|pm)?$", raw, re.I)
     if m_clock:
         hour = int(m_clock.group(1))
@@ -125,7 +161,6 @@ def _parse_delay_seconds(time_spec: str) -> tuple[float, str]:
         delay = max(1.0, (target - now).total_seconds())
         return delay, target.strftime("%I:%M %p")
 
-    # Relative minutes like "5", "5m", "5 minutes"
     m_num = re.search(r"(\d+(?:\.\d+)?)", raw)
     mins = max(0.05, float(m_num.group(1))) if m_num else 1.0
     target = now + timedelta(seconds=mins * 60)
@@ -155,12 +190,13 @@ def schedule_task(run_at_or_minutes: str, task_command: str) -> str:
     def _execute_scheduled():
         emit_event("thinking", f"⏰ সময় হয়েছে ({target_label})! কাজ চলছে: {cmd}")
         result = fast_local_router(cmd)
-        if not result and client is not None:
+        if not result:
             try:
-                temp_chat = create_agent_chat()
-                if temp_chat:
-                    resp = temp_chat.send_message(cmd)
-                    result = resp.text or "সম্পন্ন!"
+                result = orchestrator.run_conversation_turn(
+                    conversation_id="scheduled",
+                    user_message=cmd,
+                    bridge_mode=bridge_manager.get_status()["mode"],
+                )
             except Exception as e:
                 result = f"⚠️ শিডিউলড কাজ এরর: {e}"
         final_msg = f"⏰ [{target_label}] {result or cmd}"
@@ -179,18 +215,6 @@ def set_voice_reminder(minutes: float, reminder_text: str) -> str:
     mins = max(0.05, float(minutes))
     due_at = time.time() + mins * 60
     emit_event("tool", f"⏰ রিমাইন্ডার সেট হয়েছে ({mins} মিনিট পর): {reminder_text}")
-
-    # Persist reminder
-    try:
-        items = []
-        if os.path.exists(REMINDERS_FILE):
-            with open(REMINDERS_FILE, "r", encoding="utf-8") as f:
-                items = json.load(f) or []
-        items.append({"text": reminder_text, "due_at": due_at, "created_at": time.time()})
-        with open(REMINDERS_FILE, "w", encoding="utf-8") as f:
-            json.dump(items[-50:], f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
 
     def _alert():
         msg = f"⏰ রিমাইন্ডার! {reminder_text}"
@@ -242,85 +266,6 @@ def web_search_and_read(query_or_url: str) -> str:
     except Exception as e:
         return f"❌ সার্চ এরর: {e}"
 
-
-# --- File / Project / Code Tools ---
-
-def scan_project_tree(root_dir: str = ".") -> str:
-    """প্রজেক্টের ফোল্ডার ও ফাইল স্ট্রাকচার দেখায়।"""
-    emit_event("tool", f"🗂️ প্রজেক্ট স্ক্যান হচ্ছে: {root_dir}")
-    ignore = {"venv", "node_modules", ".git", "__pycache__", "browser_profile", ".next", "temp_uploads"}
-    tree = []
-    try:
-        for root, dirs, files in os.walk(root_dir):
-            dirs[:] = [d for d in dirs if d not in ignore]
-            level = root.replace(root_dir, "").count(os.sep)
-            indent = "  " * level
-            tree.append(f"{indent}📁 {os.path.basename(root) or root}/")
-            for f in files:
-                tree.append(f"{indent}  📄 {f}")
-            if len(tree) > 150:
-                break
-        return "\n".join(tree)
-    except Exception as e:
-        return f"এরর: {e}"
-
-
-def read_file(filepath: str) -> str:
-    """ফাইলের কোড পড়ে দেয়।"""
-    emit_event("tool", f"📖 ফাইল পড়া হচ্ছে: {filepath}")
-    try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            return f.read()
-    except Exception as e:
-        return f"ফাইল পড়তে সমস্যা: {e}"
-
-
-def patch_file(filepath: str, old_code: str, new_code: str) -> str:
-    """পুরো ফাইল না মুছে শুধু নির্দিষ্ট কোড অংশ (exact match) আপডেট করে।"""
-    emit_event("tool", f"🔧 সার্জিক্যাল এডিট হচ্ছে: {filepath}")
-    try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            content = f.read()
-        if old_code not in content:
-            return f"❌ '{filepath}' ফাইলে old_code পাওয়া যায়নি। আগে read_file দিয়ে দেখে নাও।"
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(content.replace(old_code, new_code, 1))
-        emit_event("success", f"✅ প্যাচ সম্পন্ন: {filepath}")
-        return f"সফলভাবে '{filepath}' আপডেট হয়েছে।"
-    except Exception as e:
-        return f"প্যাচ এরর: {e}"
-
-
-def write_file(filepath: str, content: str) -> str:
-    """নতুন ফাইল তৈরি করে বা পুরো ফাইল আপডেট করে।"""
-    emit_event("tool", f"✍️ ফাইল লেখা হচ্ছে: {filepath}")
-    try:
-        folder = os.path.dirname(filepath)
-        if folder:
-            os.makedirs(folder, exist_ok=True)
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(content)
-        emit_event("success", f"✅ সেভ সম্পন্ন: {filepath}")
-        return f"সফলভাবে '{filepath}' সেভ হয়েছে।"
-    except Exception as e:
-        return f"ফাইল লিখতে সমস্যা: {e}"
-
-
-def run_dev_command(command: str) -> str:
-    """টার্মিনাল কমান্ড (git, npm, python) চালায়।"""
-    emit_event("tool", f"💻 কমান্ড চলছে: {command}")
-    blocked = ["rm -rf", "del ", "format", "shutdown", "rmdir /s"]
-    if any(b in command.lower() for b in blocked):
-        return "নিরাপত্তার কারণে কমান্ডটি ব্লক করা হয়েছে।"
-    try:
-        result = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=45)
-        output = (result.stdout or "") + ("\n" + result.stderr if result.stderr else "")
-        return output.strip() or "কমান্ড সফলভাবে চলেছে।"
-    except Exception as e:
-        return f"কমান্ড এরর: {e}"
-
-
-# --- Design & WordPress CMS Tools ---
 
 def _publish_wp_api(page_title: str, html_css: str, status: str = "publish") -> Optional[str]:
     mem = load_all_memory()
@@ -442,27 +387,7 @@ def save_elementor_json_template(template_name: str, elementor_json_str: str) ->
 
 
 def analyze_reference_or_client_site(url: str) -> str:
-    emit_event("tool", f"🔍 সাইট অ্যানালাইজ হচ্ছে: {url}")
-    if not url.startswith(("http://", "https://")):
-        url = "https://" + url
-    console_errors = []
-    try:
-        from playwright.sync_api import sync_playwright
-
-        with sync_playwright() as p:
-            context = p.chromium.launch_persistent_context(user_data_dir=BROWSER_PROFILE_DIR, headless=False)
-            page = context.pages[0] if context.pages else context.new_page()
-            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-            page.goto(url, timeout=35000, wait_until="domcontentloaded")
-            page.wait_for_timeout(2500)
-            shot = base64.b64encode(page.screenshot(type="jpeg", quality=60)).decode("utf-8")
-            emit_event("browser", f"📸 সাইট লোড হয়েছে: {page.title()}", shot)
-            title = page.title()
-            text = page.inner_text("body")[:2500]
-            context.close()
-            return json.dumps({"url": url, "title": title, "console_errors": console_errors[:10], "preview": text}, ensure_ascii=False, indent=2)
-    except Exception as e:
-        return f"অ্যানালাইজ এরর: {e}"
+    return browser_open(url, tab_id="inspector")
 
 
 def autonomous_wordpress_or_cms_worker(start_url: str, goal: str) -> str:
@@ -548,17 +473,61 @@ def take_pc_screenshot(filename: str = "") -> str:
     return bridge_manager.execute_device_tool("take_pc_screenshot", {"filename": filename}, _local_take_pc_screenshot)
 
 
+def see_pc_screen(question: str = "What is currently visible on the PC screen? Describe open apps, VS Code files, errors, or buttons.") -> str:
+    """পিসির বর্তমান স্ক্রিন (যেমন VS Code, ব্রাউজার বা যেকোনো অ্যাপ) দেখে বিস্তারিত পড়ে দেয়।"""
+    if not client:
+        return "⚠️ GEMINI_API_KEY সেট করা নেই।"
+    shot_res = take_pc_screenshot("jarvis_vision.png")
+    shot_path = os.path.abspath(os.path.join("screenshots", "jarvis_vision.png"))
+    if not os.path.exists(shot_path):
+        return f"⚠️ স্ক্রিনশট পাওয়া যায়নি ({shot_res})।"
+    try:
+        with open(shot_path, "rb") as f:
+            img_bytes = f.read()
+        emit_event("thinking", "👁️ Jarvis পিসির স্ক্রিন দেখে বিশ্লেষণ করছে...")
+        res = client.models.generate_content(
+            model=PRIMARY_MODEL,
+            contents=[question, types.Part.from_bytes(data=img_bytes, mime_type="image/png")],
+            config=types.GenerateContentConfig(temperature=0.1),
+        )
+        return res.text or "স্ক্রিন বিশ্লেষণ সম্পন্ন।"
+    except Exception as e:
+        return f"❌ স্ক্রিন ভিশন এরর: {e}"
+
+
+def list_open_windows() -> str:
+    """বর্তমানে পিসিতে খোলা থাকা সব অ্যাপ/উইন্ডোর (যেমন VS Code, Chrome) তালিকা দেয়।"""
+    return bridge_manager.execute_device_tool("list_open_windows", {}, _local_list_open_windows)
+
+
+def focus_window(title_query: str) -> str:
+    """নাম দিয়ে নির্দিষ্ট কোনো খোলা অ্যাপ (যেমন 'Visual Studio Code', 'Chrome') সামনে নিয়ে আসে।"""
+    return bridge_manager.execute_device_tool("focus_window", {"title_query": title_query}, _local_focus_window)
+
+
+def pc_mouse_click(x: int, y: int, clicks: int = 1) -> str:
+    """পিসি স্ক্রিনের নির্দিষ্ট (x, y) পজিশনে মাউস ক্লিক করে।"""
+    return bridge_manager.execute_device_tool("pc_mouse_click", {"x": x, "y": y, "clicks": clicks}, _local_pc_mouse_click)
+
+
+def pc_keyboard_type(text: str, press_enter: bool = False) -> str:
+    """ফোকাস থাকা পিসি অ্যাপে (যেমন VS Code, Notepad) টেক্সট টাইপ করে।"""
+    return bridge_manager.execute_device_tool("pc_keyboard_type", {"text": text, "press_enter": press_enter}, _local_pc_keyboard_type)
+
+
+def pc_hotkey(keys: str) -> str:
+    """পিসিতে কিবোর্ড শর্টকাট চালায় (যেমন 'ctrl+s', 'ctrl+shift+p', 'alt+tab')।"""
+    return bridge_manager.execute_device_tool("pc_hotkey", {"keys": keys}, _local_pc_hotkey)
+
+
 def pc_quick_action(action: str) -> str:
-    """পিসির কুইক কন্ট্রোল: 'lock' (স্ক্রিন লক), 'desktop' (সব উইন্ডো মিনিমাইজ), 'sleep' (স্লিপ মোড)।"""
+    """পিসির কুইক কন্ট্রোল: 'lock', 'desktop', 'sleep', 'shutdown', 'restart'।"""
     return bridge_manager.execute_device_tool("pc_quick_action", {"action": action}, _local_pc_quick_action)
 
-
-# --- Instant Fast Local Router (Bengali / Banglish / English) ---
 
 def _extract_schedule_prefix(msg: str) -> Optional[tuple[str, str]]:
     """Detects a scheduled time (e.g. '1:30pm e ...', '5 min por ...') and returns (time_spec, remaining_task)."""
     m = msg.strip()
-    # Match wall-clock time like "1:30pm", "1:30 pm", "13:30", "1:30"
     clk = re.search(r"\b(\d{1,2}:\d{2}\s*(?:am|pm)?)\b", m, re.I)
     if clk:
         time_spec = clk.group(1).strip()
@@ -567,7 +536,6 @@ def _extract_schedule_prefix(msg: str) -> Optional[tuple[str, str]]:
         if rem:
             return time_spec, rem
 
-    # Match relative minutes like "5 min por ...", "5 minute pore ...", "৫ মিনিট পর ..."
     rel = re.search(r"(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes|মিনিট)\s*(?:por|pore|later|after|পর|পরে)?", m, re.I)
     if rel:
         time_spec = f"{rel.group(1)}m"
@@ -581,18 +549,14 @@ def _extract_schedule_prefix(msg: str) -> Optional[tuple[str, str]]:
 def fast_local_router(msg: str) -> Optional[str]:
     m = msg.lower().strip()
 
-    # Let Gemini handle negations ("koriro na", "open koro na", "don't"), multi-clause, or conversational sentences
     has_negation = bool(re.search(r"\b(na|no|not|dont|don't|korona|koriona|korirona|korbana)\b|না\b", m))
     complex_markers = ("kintu", "কিন্তু", "kivabe", "কিভাবে", "keno", "কেন", "ar ", "and ", "then ", "tarpor", "তারপর", "age ", "আগে ", "?")
     if has_negation or any(c in m for c in complex_markers) or len(m.split()) > 8:
         return None
 
-    # Check if user scheduled a task for a specific time BEFORE running instant actions
     sched = _extract_schedule_prefix(msg)
     if sched:
         time_spec, task_cmd = sched
-        # If it's purely a reminder ("remind me ..."), let Gemini or set_voice_reminder handle it;
-        # otherwise schedule the actual task execution!
         if not any(r in m for r in ("remind", "রিমাইন্ডার")):
             return schedule_task(time_spec, task_cmd)
         return None
@@ -673,14 +637,32 @@ ALL_TOOLS = [
     set_voice_reminder,
     web_search_and_read,
     scan_project_tree,
+    search_in_files,
     read_file,
     patch_file,
     write_file,
+    delete_file,
+    move_file,
+    restore_checkpoint,
+    read_document,
     run_dev_command,
+    run_tests,
+    browser_open,
+    browser_click,
+    browser_type,
+    browser_inspect,
+    browser_tabs,
     clone_or_build_design_fast,
     save_elementor_json_template,
     analyze_reference_or_client_site,
     autonomous_wordpress_or_cms_worker,
+    wp_list_sites,
+    wp_select_default_site,
+    wp_connect_and_discover,
+    wp_list_abilities,
+    wp_execute_ability,
+    wp_rest_request,
+    wp_verify_page_in_browser,
     open_pc_app,
     send_whatsapp_message,
     make_whatsapp_call,
@@ -688,47 +670,18 @@ ALL_TOOLS = [
     control_volume,
     control_media,
     take_pc_screenshot,
+    see_pc_screen,
+    list_open_windows,
+    focus_window,
+    pc_mouse_click,
+    pc_keyboard_type,
+    pc_hotkey,
     pc_quick_action,
 ]
 
+orchestrator = MultiAgentOrchestrator(ALL_TOOLS)
+
 
 def create_agent_chat():
-    if not client:
-        return None
-    saved_memory = load_all_memory()
-    memory_context = json.dumps(saved_memory, ensure_ascii=False) if saved_memory else "কোনো তথ্য নেই।"
-    has_wp_api = bool(os.getenv("WP_URL") and os.getenv("WP_USER") and os.getenv("WP_APP_PASS"))
-    bridge_status = bridge_manager.get_status()
-
-    now_str = datetime.now().strftime("%Y-%m-%d %I:%M %p")
-
-    system_instruction = f"""
-    তুমি Jarvis — ইউজারের অত্যন্ত বুদ্ধিমান, বিশ্বস্ত ও প্রফেশনাল পার্সোনাল AI এজেন্ট।
-    ইউজারের সাথে কথা বলার ধরন:
-    - ইউজার বাংলা, ইংরেজি, বা যেকোনো ফোনেটিক বাংলিশে (যেমন: "amr pc lock kro", "yodube e gan salao", "2:30pm e eta kre dew", "mone rako...") কথা বলবে — বানান ভুল থাকলেও তার আসল উদ্দেশ্য বুঝে কাজ করবে।
-    - উত্তর সবসময় পরিষ্কার, সংক্ষিপ্ত ও ভদ্র রাখবে (যে ভাষায় ইউজার কথা বলবে সেই ভাষাতেই)।
-    - কখনোই কাজ না করে "হয়ে গেছে" বলবে না। টুল চালিয়ে সত্যিকারের রেজাল্ট দেখে তারপর জানাবে।
-
-    বর্তমান তথ্য:
-    - বর্তমান সময়: {now_str}
-    - সেভ করা মেমোরি: {memory_context}
-    - WordPress API সেট: {has_wp_api}
-    - ডিভাইস ব্রিজ স্ট্যাটাস: {bridge_status["mode"]}
-
-    বুদ্ধিমান কাজের নিয়ম:
-    ১. **একাধিক কাজ (Multi-step):** ইউজার একসাথে ২-৩টি কাজ বললে (যেমন "মেমোরি সেভ করো এবং ৫ মিনিট পর পিসি লক করো"), প্রতিটি কাজের জন্য পরপর সংশ্লিষ্ট টুলগুলো চালাও।
-    ২. **সময় অনুযায়ী কাজ (`schedule_task`):** ইউজার নির্দিষ্ট সময়ে কোনো কাজ করতে বললে (যেমন "1:30pm-এ...", "৫ মিনিট পর...") অবশ্যই `schedule_task(run_at_or_minutes, task_command)` ব্যবহার করবে — শুধু রিমাইন্ডার দেবে না!
-    ৩. **শুধু রিমাইন্ডার (`set_voice_reminder`):** শুধু মনে করিয়ে দিতে বললে `set_voice_reminder` চালাবে।
-    ৪. **না-বাচক নির্দেশ মানা:** ইউজার যদি বলে "ব্রাউজার ওপেন করিও না / open koriro na / don't open", তাহলে কোনোভাবেই ওই টুল চালাবে না!
-    ৫. **পিসি ও অ্যাপ কন্ট্রোল:** `open_pc_app`, `control_volume`, `control_media` (গান/ভিডিও Play/Pause/Next করতে), `take_pc_screenshot`, `pc_quick_action` (lock/sleep/shutdown/restart/desktop), `play_youtube`, `send_whatsapp_message`, `make_whatsapp_call` সরাসরি চালাও। ব্রিজ কানেক্টেড না থাকলে স্পষ্টভাবে জানাবে।
-    ৬. **মেমোরি ও নোট:** কোনো তথ্য, পাসওয়ার্ড, কন্টাক্ট নম্বর বা নোট মনে রাখতে বললে `save_memory` চালাবে; খুঁজতে বললে `search_memory` বা `get_memory` চালাবে।
-    ৭. **ওয়েব ও কোডিং:** তথ্য খুঁজতে `web_search_and_read`, কোড/ফাইল কাজে `update_task_plan` -> `read_file` -> `patch_file` -> `run_dev_command`, আর ওয়েব ডিজাইন/WordPress-এ `clone_or_build_design_fast` / `autonomous_wordpress_or_cms_worker` চালাবে।
-    """
-    return client.chats.create(
-        model=PRIMARY_MODEL,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            tools=ALL_TOOLS,
-            temperature=0.15,
-        ),
-    )
+    """Preserved for backward compatibility; returns orchestrator."""
+    return orchestrator
